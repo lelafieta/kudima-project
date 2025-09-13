@@ -1,0 +1,5550 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "summary": "Registrar novo usuário",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuário registrado com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "409": {
+            "description": "Email já está em uso"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "summary": "Login de usuário",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado com sucesso"
+          },
+          "401": {
+            "description": "Credenciais inválidas"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh-token": {
+      "post": {
+        "operationId": "AuthController_refreshToken",
+        "summary": "Atualizar token JWT",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Token atualizado com sucesso"
+          },
+          "401": {
+            "description": "Não autorizado"
+          }
+        },
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_getProfile",
+        "summary": "Verificar autenticação",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Usuário autenticado"
+          },
+          "401": {
+            "description": "Não autorizado"
+          }
+        },
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "UsersController_findAll",
+        "summary": "Listar todos os usuários",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de usuários retornada com sucesso"
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "operationId": "UsersController_findOne",
+        "summary": "Obter usuário por ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário encontrado com sucesso"
+          },
+          "404": {
+            "description": "Usuário não encontrado"
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_update",
+        "summary": "Atualizar usuário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Usuário atualizado com sucesso"
+          },
+          "404": {
+            "description": "Usuário não encontrado"
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "UsersController_remove",
+        "summary": "Remover usuário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário removido com sucesso"
+          },
+          "404": {
+            "description": "Usuário não encontrado"
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/profile": {
+      "get": {
+        "operationId": "MeController_getProfile",
+        "summary": "Obter perfil do usuário autenticado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Perfil retornado com sucesso"
+          }
+        },
+        "tags": [
+          "Me"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "MeController_updateProfile",
+        "summary": "Atualizar perfil do usuário autenticado",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Perfil atualizado com sucesso"
+          }
+        },
+        "tags": [
+          "Me"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations": {
+      "post": {
+        "operationId": "OrganizationsController_create",
+        "summary": "Criar uma nova organização",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Organização criada com sucesso"
+          }
+        },
+        "tags": [
+          "organizations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "OrganizationsController_findAll",
+        "summary": "Listar todas as organizações",
+        "parameters": [
+          {
+            "name": "name",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por nome",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "description": "Registros a pular (paginação)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "description": "Registros a retornar (paginação)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de organizações retornada com sucesso"
+          }
+        },
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/my": {
+      "get": {
+        "operationId": "OrganizationsController_findUserOrganizations",
+        "summary": "Listar organizações do usuário autenticado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de organizações do usuário retornada com sucesso"
+          }
+        },
+        "tags": [
+          "organizations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}": {
+      "get": {
+        "operationId": "OrganizationsController_findOne",
+        "summary": "Obter uma organização pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Organização retornada com sucesso"
+          },
+          "404": {
+            "description": "Organização não encontrada"
+          }
+        },
+        "tags": [
+          "organizations"
+        ]
+      },
+      "patch": {
+        "operationId": "OrganizationsController_update",
+        "summary": "Atualizar uma organização",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Organização atualizada com sucesso"
+          },
+          "404": {
+            "description": "Organização não encontrada"
+          }
+        },
+        "tags": [
+          "organizations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "OrganizationsController_remove",
+        "summary": "Remover uma organização",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Organização removida com sucesso"
+          },
+          "404": {
+            "description": "Organização não encontrada"
+          }
+        },
+        "tags": [
+          "organizations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/members/{userId}": {
+      "post": {
+        "operationId": "OrganizationsController_addMember",
+        "summary": "Adicionar um membro à organização",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Membro adicionado com sucesso"
+          }
+        },
+        "tags": [
+          "organizations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "OrganizationsController_removeMember",
+        "summary": "Remover um membro da organização",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Membro removido com sucesso"
+          },
+          "404": {
+            "description": "Organização ou membro não encontrado"
+          }
+        },
+        "tags": [
+          "organizations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "OrganizationsController_updateMemberRole",
+        "summary": "Atualizar o papel de um membro na organização",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Papel do membro atualizado com sucesso"
+          },
+          "404": {
+            "description": "Organização ou membro não encontrado"
+          }
+        },
+        "tags": [
+          "organizations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/campaigns": {
+      "post": {
+        "operationId": "CampaignsController_create",
+        "summary": "Criar uma nova campanha",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Campanha criada com sucesso"
+          }
+        },
+        "tags": [
+          "campaigns"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "CampaignsController_findAll",
+        "summary": "Listar todas as campanhas",
+        "parameters": [
+          {
+            "name": "title",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por título",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por organização",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por status",
+            "schema": {
+              "enum": [
+                "draft",
+                "active",
+                "paused",
+                "completed",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por categoria",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "description": "Registros a pular (paginaçao)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "description": "Registros a retornar (paginaçao)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de campanhas retornada com sucesso"
+          }
+        },
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{id}": {
+      "get": {
+        "operationId": "CampaignsController_findOne",
+        "summary": "Obter uma campanha pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campanha retornada com sucesso"
+          },
+          "404": {
+            "description": "Campanha não encontrada"
+          }
+        },
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "patch": {
+        "operationId": "CampaignsController_update",
+        "summary": "Atualizar uma campanha",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Campanha atualizada com sucesso"
+          },
+          "404": {
+            "description": "Campanha não encontrada"
+          }
+        },
+        "tags": [
+          "campaigns"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "CampaignsController_remove",
+        "summary": "Remover uma campanha",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Campanha removida com sucesso"
+          },
+          "404": {
+            "description": "Campanha não encontrada"
+          }
+        },
+        "tags": [
+          "campaigns"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/campaigns/{id}/status": {
+      "patch": {
+        "operationId": "CampaignsController_updateStatus",
+        "summary": "Atualizar o status de uma campanha",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "draft",
+                      "active",
+                      "paused",
+                      "completed",
+                      "cancelled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status da campanha atualizado com sucesso"
+          },
+          "404": {
+            "description": "Campanha não encontrada"
+          }
+        },
+        "tags": [
+          "campaigns"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/donations": {
+      "post": {
+        "operationId": "DonationsController_create",
+        "summary": "Criar uma nova doação",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDonationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Doação criada com sucesso"
+          }
+        },
+        "tags": [
+          "donations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "DonationsController_findAll",
+        "summary": "Listar todas as doações (apenas admin)",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por campanha",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por usuário",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por status",
+            "schema": {
+              "enum": [
+                "pending",
+                "processing",
+                "completed",
+                "failed",
+                "refunded",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "description": "Registros a pular (paginação)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "description": "Registros a retornar (paginação)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de doações retornada com sucesso"
+          }
+        },
+        "tags": [
+          "donations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/donations/my": {
+      "get": {
+        "operationId": "DonationsController_findUserDonations",
+        "summary": "Listar doações do usuário autenticado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de doações do usuário retornada com sucesso"
+          }
+        },
+        "tags": [
+          "donations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/donations/campaign/{campaignId}": {
+      "get": {
+        "operationId": "DonationsController_findCampaignDonations",
+        "summary": "Listar doações de uma campanha",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de doações da campanha retornada com sucesso"
+          }
+        },
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/api/v1/donations/{id}": {
+      "get": {
+        "operationId": "DonationsController_findOne",
+        "summary": "Obter uma doação pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Doação retornada com sucesso"
+          },
+          "404": {
+            "description": "Doação não encontrada"
+          }
+        },
+        "tags": [
+          "donations"
+        ]
+      },
+      "patch": {
+        "operationId": "DonationsController_update",
+        "summary": "Atualizar uma doação (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDonationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Doação atualizada com sucesso"
+          },
+          "404": {
+            "description": "Doação não encontrada"
+          }
+        },
+        "tags": [
+          "donations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "DonationsController_remove",
+        "summary": "Remover uma doação (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Doação removida com sucesso"
+          },
+          "404": {
+            "description": "Doação não encontrada"
+          }
+        },
+        "tags": [
+          "donations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/donations/{id}/payment-status": {
+      "patch": {
+        "operationId": "DonationsController_updatePaymentStatus",
+        "summary": "Atualizar o status de pagamento de uma doação (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "pending",
+                      "processing",
+                      "completed",
+                      "failed",
+                      "refunded",
+                      "cancelled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status atualizado com sucesso"
+          },
+          "404": {
+            "description": "Doação não encontrada"
+          }
+        },
+        "tags": [
+          "donations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/wallets": {
+      "post": {
+        "operationId": "WalletsController_create",
+        "summary": "Criar uma nova carteira",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWalletDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Carteira criada com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "403": {
+            "description": "Acesso proibido"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "WalletsController_findAll",
+        "summary": "Listar todas as carteiras",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de carteiras"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "403": {
+            "description": "Acesso proibido"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/wallets/my-wallet": {
+      "get": {
+        "operationId": "WalletsController_findMyWallet",
+        "summary": "Obter a carteira do usuário atual",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Carteira encontrada"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/wallets/{id}": {
+      "get": {
+        "operationId": "WalletsController_findOne",
+        "summary": "Obter uma carteira pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Carteira encontrada"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "403": {
+            "description": "Acesso proibido"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "WalletsController_update",
+        "summary": "Atualizar uma carteira",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWalletDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Carteira atualizada"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "403": {
+            "description": "Acesso proibido"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "WalletsController_remove",
+        "summary": "Remover uma carteira",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Carteira removida"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "403": {
+            "description": "Acesso proibido"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/wallets/{id}/deposit": {
+      "post": {
+        "operationId": "WalletsController_deposit",
+        "summary": "Realizar um depósito na carteira",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Depósito realizado"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/wallets/{id}/withdraw": {
+      "post": {
+        "operationId": "WalletsController_withdraw",
+        "summary": "Realizar um saque da carteira",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saque realizado"
+          },
+          "400": {
+            "description": "Dados inválidos ou saldo insuficiente"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/wallets/{id}/transfer/{toId}": {
+      "post": {
+        "operationId": "WalletsController_transfer",
+        "summary": "Transferir valor entre carteiras",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira de origem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "toId",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira de destino",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transferência realizada"
+          },
+          "400": {
+            "description": "Dados inválidos ou saldo insuficiente"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/wallets/{id}/transactions": {
+      "get": {
+        "operationId": "WalletsController_getTransactions",
+        "summary": "Listar transações de uma carteira",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da carteira",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Tipo de transação",
+            "schema": {}
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "description": "Número de registros para retornar",
+            "schema": {}
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "description": "Número de registros para pular",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de transações"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "404": {
+            "description": "Carteira não encontrada"
+          }
+        },
+        "tags": [
+          "wallets"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments": {
+      "post": {
+        "operationId": "PaymentsController_create",
+        "summary": "Criar um novo pagamento",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pagamento criado com sucesso"
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      },
+      "get": {
+        "operationId": "PaymentsController_findAll",
+        "summary": "Listar todos os pagamentos (apenas admin)",
+        "parameters": [
+          {
+            "name": "donationId",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por doação",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "description": "Número de registros para pular (paginação)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "description": "Número de registros para retornar (paginação)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de pagamentos retornada com sucesso"
+          }
+        },
+        "tags": [
+          "payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/wallet": {
+      "post": {
+        "operationId": "PaymentsController_processWalletPayment",
+        "summary": "Processar pagamento via carteira",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessWalletPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pagamento via carteira processado com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos ou saldo insuficiente"
+          },
+          "401": {
+            "description": "Não autorizado"
+          },
+          "404": {
+            "description": "Doação ou carteira não encontrada"
+          }
+        },
+        "tags": [
+          "payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/statistics": {
+      "get": {
+        "operationId": "PaymentsController_getStatistics",
+        "summary": "Obter estatísticas de pagamentos (apenas admin)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Estatísticas retornadas com sucesso"
+          }
+        },
+        "tags": [
+          "payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/verify/{transactionId}": {
+      "get": {
+        "operationId": "PaymentsController_verifyPayment",
+        "summary": "Verificar status de um pagamento pelo ID da transação",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status do pagamento retornado com sucesso"
+          },
+          "404": {
+            "description": "Pagamento não encontrado"
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}": {
+      "get": {
+        "operationId": "PaymentsController_findOne",
+        "summary": "Obter um pagamento pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pagamento retornado com sucesso"
+          },
+          "404": {
+            "description": "Pagamento não encontrado"
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      },
+      "patch": {
+        "operationId": "PaymentsController_update",
+        "summary": "Atualizar um pagamento (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pagamento atualizado com sucesso"
+          },
+          "404": {
+            "description": "Pagamento não encontrado"
+          }
+        },
+        "tags": [
+          "payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "PaymentsController_remove",
+        "summary": "Remover um pagamento (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Pagamento removido com sucesso"
+          },
+          "404": {
+            "description": "Pagamento não encontrado"
+          }
+        },
+        "tags": [
+          "payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/{id}/refund": {
+      "post": {
+        "operationId": "PaymentsController_refund",
+        "summary": "Processar reembolso de um pagamento (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reembolso processado com sucesso"
+          },
+          "404": {
+            "description": "Pagamento não encontrado"
+          }
+        },
+        "tags": [
+          "payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/comments": {
+      "post": {
+        "operationId": "CommentsController_create",
+        "summary": "Criar um novo comentário",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comentário criado com sucesso"
+          }
+        },
+        "tags": [
+          "comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/comments/campaign/{campaignId}": {
+      "get": {
+        "operationId": "CommentsController_findAllForCampaign",
+        "summary": "Listar todos os comentários de uma campanha",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comentários retornados com sucesso"
+          }
+        },
+        "tags": [
+          "comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/comments/{id}": {
+      "get": {
+        "operationId": "CommentsController_findOne",
+        "summary": "Obter um comentário específico",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comentário retornado com sucesso"
+          },
+          "404": {
+            "description": "Comentário não encontrado"
+          }
+        },
+        "tags": [
+          "comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "CommentsController_update",
+        "summary": "Atualizar um comentário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comentário atualizado com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para atualizar"
+          },
+          "404": {
+            "description": "Comentário não encontrado"
+          }
+        },
+        "tags": [
+          "comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "CommentsController_remove",
+        "summary": "Remover um comentário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comentário removido com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para remover"
+          },
+          "404": {
+            "description": "Comentário não encontrado"
+          }
+        },
+        "tags": [
+          "comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/updates": {
+      "post": {
+        "operationId": "UpdatesController_create",
+        "summary": "Criar uma nova atualização para uma campanha",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Atualização criada com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão"
+          }
+        },
+        "tags": [
+          "updates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/updates/campaign/{campaignId}": {
+      "get": {
+        "operationId": "UpdatesController_findAllForCampaign",
+        "summary": "Listar todas as atualizações de uma campanha",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista retornada com sucesso"
+          }
+        },
+        "tags": [
+          "updates"
+        ]
+      }
+    },
+    "/api/v1/updates/{id}": {
+      "get": {
+        "operationId": "UpdatesController_findOne",
+        "summary": "Obter uma atualização específica",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atualização retornada com sucesso"
+          },
+          "404": {
+            "description": "Atualização não encontrada"
+          }
+        },
+        "tags": [
+          "updates"
+        ]
+      },
+      "patch": {
+        "operationId": "UpdatesController_update",
+        "summary": "Atualizar uma atualização",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Atualização atualizada com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão"
+          },
+          "404": {
+            "description": "Atualização não encontrada"
+          }
+        },
+        "tags": [
+          "updates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "UpdatesController_remove",
+        "summary": "Remover uma atualização",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atualização removida com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão"
+          },
+          "404": {
+            "description": "Atualização não encontrada"
+          }
+        },
+        "tags": [
+          "updates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "post": {
+        "operationId": "CategoriesController_create",
+        "summary": "Criar uma nova categoria (somente admin)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "categories"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "CategoriesController_findAll",
+        "summary": "Listar todas as categorias",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/api/v1/categories/{id}": {
+      "get": {
+        "operationId": "CategoriesController_findOne",
+        "summary": "Obter uma categoria específica com suas campanhas",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "categories"
+        ]
+      },
+      "patch": {
+        "operationId": "CategoriesController_update",
+        "summary": "Atualizar uma categoria (somente admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "categories"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "CategoriesController_remove",
+        "summary": "Remover uma categoria (somente admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "categories"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "SearchController_search",
+        "summary": "Buscar campanhas, organizações e usuários",
+        "parameters": [
+          {
+            "name": "query",
+            "required": true,
+            "in": "query",
+            "description": "Termo de busca (mín. 2 caracteres)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por tipo específico",
+            "schema": {
+              "enum": [
+                "campaign",
+                "organization",
+                "user"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsController_findAll",
+        "summary": "Listar todas as notificações do usuário atual",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista retornada com sucesso"
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "NotificationsController_getUnreadCount",
+        "summary": "Obter contagem de notificações não lidas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Contagem retornada com sucesso"
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/{id}/read": {
+      "post": {
+        "operationId": "NotificationsController_markAsRead",
+        "summary": "Marcar uma notificação como lida",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notificação marcada como lida"
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "operationId": "NotificationsController_markAllAsRead",
+        "summary": "Marcar todas as notificações como lidas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Todas marcadas como lidas"
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/chat": {
+      "post": {
+        "operationId": "ChatController_create",
+        "summary": "Criar um novo chat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Chat criado com sucesso"
+          }
+        },
+        "tags": [
+          "chat"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ChatController_findAll",
+        "summary": "Listar todos os chats do usuário atual",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "chat"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/chat/{id}": {
+      "get": {
+        "operationId": "ChatController_findOne",
+        "summary": "Obter detalhes de um chat específico",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "chat"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/chat/{id}/messages": {
+      "get": {
+        "operationId": "ChatController_getMessages",
+        "summary": "Obter mensagens de um chat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "chat"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "ChatController_createMessage",
+        "summary": "Enviar uma mensagem para um chat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "chat"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/chat/{id}/participants/{userId}": {
+      "post": {
+        "operationId": "ChatController_addParticipant",
+        "summary": "Adicionar um participante ao chat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "chat"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "ChatController_removeParticipant",
+        "summary": "Remover um participante do chat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "chat"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/volunteering/opportunities": {
+      "post": {
+        "operationId": "VolunteeringController_createOpportunity",
+        "summary": "Criar uma nova oportunidade de voluntariado",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOpportunityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "VolunteeringController_findAllOpportunities",
+        "summary": "Listar todas as oportunidades de voluntariado",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ]
+      }
+    },
+    "/api/v1/volunteering/opportunities/{id}": {
+      "get": {
+        "operationId": "VolunteeringController_findOneOpportunity",
+        "summary": "Obter uma oportunidade de voluntariado específica",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ]
+      },
+      "patch": {
+        "operationId": "VolunteeringController_updateOpportunity",
+        "summary": "Atualizar uma oportunidade de voluntariado",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOpportunityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "VolunteeringController_removeOpportunity",
+        "summary": "Remover uma oportunidade de voluntariado",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/volunteering/applications": {
+      "post": {
+        "operationId": "VolunteeringController_applyForOpportunity",
+        "summary": "Inscrever-se para uma oportunidade de voluntariado",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/volunteering/applications/me": {
+      "get": {
+        "operationId": "VolunteeringController_getUserApplications",
+        "summary": "Listar todas as inscrições do usuário autenticado",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por status",
+            "schema": {
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "COMPLETED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/volunteering/opportunities/{id}/applications": {
+      "get": {
+        "operationId": "VolunteeringController_getOpportunityApplications",
+        "summary": "Listar todas as inscrições para uma oportunidade específica",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por status",
+            "schema": {
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "COMPLETED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/volunteering/applications/{id}/approve": {
+      "patch": {
+        "operationId": "VolunteeringController_approveApplication",
+        "summary": "Aprovar uma inscrição de voluntário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/volunteering/applications/{id}/reject": {
+      "patch": {
+        "operationId": "VolunteeringController_rejectApplication",
+        "summary": "Rejeitar uma inscrição de voluntário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/volunteering/applications/{id}": {
+      "delete": {
+        "operationId": "VolunteeringController_cancelApplication",
+        "summary": "Cancelar uma inscrição de voluntário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "volunteering"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events": {
+      "post": {
+        "operationId": "EventsController_create",
+        "summary": "Criar um novo evento",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evento criado com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "403": {
+            "description": "Sem permissão para criar evento"
+          }
+        },
+        "tags": [
+          "events"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "EventsController_findAll",
+        "summary": "Listar todos os eventos",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "upcoming",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de eventos retornada com sucesso"
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/{id}": {
+      "get": {
+        "operationId": "EventsController_findOne",
+        "summary": "Obter detalhes de um evento específico",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evento retornado com sucesso"
+          },
+          "404": {
+            "description": "Evento não encontrado"
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      },
+      "patch": {
+        "operationId": "EventsController_update",
+        "summary": "Atualizar um evento",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Evento atualizado com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para atualizar evento"
+          },
+          "404": {
+            "description": "Evento não encontrado"
+          }
+        },
+        "tags": [
+          "events"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "EventsController_remove",
+        "summary": "Remover um evento",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evento removido com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para remover evento"
+          },
+          "404": {
+            "description": "Evento não encontrado"
+          }
+        },
+        "tags": [
+          "events"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/register": {
+      "post": {
+        "operationId": "EventsController_register",
+        "summary": "Registrar-se em um evento",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registro criado com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "403": {
+            "description": "Evento lotado ou já registrado"
+          },
+          "404": {
+            "description": "Evento não encontrado"
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/registrations/{id}": {
+      "delete": {
+        "operationId": "EventsController_cancelRegistration",
+        "summary": "Cancelar registro em um evento",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registro cancelado com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para cancelar registro"
+          },
+          "404": {
+            "description": "Registro não encontrado"
+          }
+        },
+        "tags": [
+          "events"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events/user/registrations": {
+      "get": {
+        "operationId": "EventsController_getUserRegistrations",
+        "summary": "Listar registros do usuário em eventos",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de registros retornada com sucesso"
+          }
+        },
+        "tags": [
+          "events"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/registrations": {
+      "get": {
+        "operationId": "EventsController_getEventRegistrations",
+        "summary": "Listar registros de um evento específico",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de registros retornada com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para visualizar registros"
+          },
+          "404": {
+            "description": "Evento não encontrado"
+          }
+        },
+        "tags": [
+          "events"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/files/upload": {
+      "post": {
+        "operationId": "FilesController_uploadFile",
+        "summary": "Fazer upload de um arquivo",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/files/download/{filename}": {
+      "get": {
+        "operationId": "FilesController_downloadFile",
+        "summary": "Baixar um arquivo pelo nome do arquivo",
+        "parameters": [
+          {
+            "name": "filename",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/files": {
+      "get": {
+        "operationId": "FilesController_findAll",
+        "summary": "Listar todos os arquivos do usuário atual",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/files/{id}": {
+      "get": {
+        "operationId": "FilesController_findOne",
+        "summary": "Obter detalhes de um arquivo específico",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "FilesController_remove",
+        "summary": "Remover um arquivo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/articles": {
+      "post": {
+        "operationId": "ArticlesController_create",
+        "summary": "Criar um novo artigo",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateArticleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Artigo criado com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "403": {
+            "description": "Sem permissão para criar artigo"
+          }
+        },
+        "tags": [
+          "articles"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ArticlesController_findAll",
+        "summary": "Listar artigos",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "published",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Filtrar por publicados (true/false)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista retornada com sucesso"
+          }
+        },
+        "tags": [
+          "articles"
+        ]
+      }
+    },
+    "/api/v1/articles/{id}": {
+      "get": {
+        "operationId": "ArticlesController_findOne",
+        "summary": "Obter detalhes de um artigo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artigo retornado com sucesso"
+          },
+          "404": {
+            "description": "Artigo não encontrado"
+          }
+        },
+        "tags": [
+          "articles"
+        ]
+      },
+      "patch": {
+        "operationId": "ArticlesController_update",
+        "summary": "Atualizar um artigo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArticleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Artigo atualizado com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para atualizar"
+          },
+          "404": {
+            "description": "Artigo não encontrado"
+          }
+        },
+        "tags": [
+          "articles"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "ArticlesController_remove",
+        "summary": "Remover um artigo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artigo removido com sucesso"
+          },
+          "403": {
+            "description": "Sem permissão para remover"
+          },
+          "404": {
+            "description": "Artigo não encontrado"
+          }
+        },
+        "tags": [
+          "articles"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "operationId": "AdminController_getAllUsers",
+        "summary": "Listar todos os usuários (apenas admin)",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de usuários retornada com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "operationId": "AdminController_getUserDetails",
+        "summary": "Obter detalhes de um usuário específico (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhes do usuário retornados com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          },
+          "404": {
+            "description": "Usuário não encontrado"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/role": {
+      "patch": {
+        "operationId": "AdminController_updateUserRole",
+        "summary": "Atualizar o papel de um usuário (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Papel do usuário atualizado com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          },
+          "404": {
+            "description": "Usuário não encontrado"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/toggle-verified": {
+      "patch": {
+        "operationId": "AdminController_toggleUserVerified",
+        "summary": "Verificar/desverificar um usuário (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flag de verificação do usuário atualizada"
+          },
+          "403": {
+            "description": "Acesso negado"
+          },
+          "404": {
+            "description": "Usuário não encontrado"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations": {
+      "get": {
+        "operationId": "AdminController_getAllOrganizations",
+        "summary": "Listar todas as organizações (apenas admin)",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "verified",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Filtrar por verified=true/false"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de organizações retornada com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}": {
+      "get": {
+        "operationId": "AdminController_getOrganizationDetails",
+        "summary": "Obter detalhes de uma organização específica (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhes da organização retornados com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          },
+          "404": {
+            "description": "Organização não encontrada"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/status": {
+      "patch": {
+        "operationId": "AdminController_updateOrganizationStatus",
+        "summary": "Atualizar o status de verificação da organização (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status atualizado com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          },
+          "404": {
+            "description": "Organização não encontrada"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns": {
+      "get": {
+        "operationId": "AdminController_getAllCampaigns",
+        "summary": "Listar todas as campanhas (apenas admin)",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "active",
+                "paused",
+                "completed",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de campanhas retornada com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}": {
+      "get": {
+        "operationId": "AdminController_getCampaignDetails",
+        "summary": "Obter detalhes de uma campanha específica (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhes da campanha retornados com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          },
+          "404": {
+            "description": "Campanha não encontrada"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/status": {
+      "patch": {
+        "operationId": "AdminController_updateCampaignStatus",
+        "summary": "Atualizar o status de uma campanha (apenas admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status da campanha atualizado com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          },
+          "404": {
+            "description": "Campanha não encontrada"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "operationId": "AdminController_getDashboardStats",
+        "summary": "Obter estatísticas do dashboard (apenas admin)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Estatísticas retornadas com sucesso"
+          },
+          "403": {
+            "description": "Acesso negado"
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/payment/{provider}": {
+      "post": {
+        "operationId": "WebhooksController_handlePaymentWebhook",
+        "summary": "Receber webhooks de provedores de pagamento",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "stripe",
+                "paypal",
+                "mercadopago"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload do webhook enviado pelo provedor de pagamento",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook processado com sucesso"
+          }
+        },
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/reports/donations": {
+      "get": {
+        "operationId": "ReportsController_generateDonationReport",
+        "summary": "Gerar relatório de doações (somente admin)",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/campaigns": {
+      "get": {
+        "operationId": "ReportsController_generateCampaignReport",
+        "summary": "Gerar relatório de campanhas (somente admin)",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/user-activity": {
+      "get": {
+        "operationId": "ReportsController_generateUserActivityReport",
+        "summary": "Gerar relatório de atividade dos usuários (somente admin)",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Donate for Smile API",
+    "description": "API para app de doações/crowdfunding com campanhas, organizações, doadores, voluntariado, pagamentos, chat, notificações e blog/editoria.",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "usuario@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Senha123!"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "João Silva"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "displayName"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "usuario@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Senha123!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "usuario@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Senha123!"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "João Silva"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "example": "https://example.com/avatar.jpg"
+          },
+          "bio": {
+            "type": "string",
+            "example": "Olá, sou o João!"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+5511999999999"
+          },
+          "language": {
+            "type": "string",
+            "example": "pt"
+          },
+          "currency": {
+            "type": "string",
+            "example": "BRL"
+          }
+        }
+      },
+      "CreateAddressDto": {
+        "type": "object",
+        "properties": {
+          "line1": {
+            "type": "string",
+            "example": "Rua das Flores, 123"
+          },
+          "line2": {
+            "type": "string",
+            "example": "Apto 101"
+          },
+          "city": {
+            "type": "string",
+            "example": "São Paulo"
+          },
+          "state": {
+            "type": "string",
+            "example": "SP"
+          },
+          "postalCode": {
+            "type": "string",
+            "example": "01234-567"
+          },
+          "country": {
+            "type": "string",
+            "example": "BR"
+          },
+          "lat": {
+            "type": "number",
+            "example": -23.5505
+          },
+          "lng": {
+            "type": "number",
+            "example": -46.6333
+          }
+        },
+        "required": [
+          "line1",
+          "city",
+          "state",
+          "postalCode",
+          "country"
+        ]
+      },
+      "CreateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "ONG Amigos da Natureza"
+          },
+          "legalName": {
+            "type": "string",
+            "example": "Associação Amigos da Natureza"
+          },
+          "about": {
+            "type": "string",
+            "example": "Organização dedicada à preservação ambiental..."
+          },
+          "logoUrl": {
+            "type": "string",
+            "example": "https://example.com/logo.jpg"
+          },
+          "coverUrl": {
+            "type": "string",
+            "example": "https://example.com/cover.jpg"
+          },
+          "website": {
+            "type": "string",
+            "example": "https://ongamigosdanatureza.org"
+          },
+          "email": {
+            "type": "string",
+            "example": "contato@ongamigosdanatureza.org"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+5511999999999"
+          },
+          "address": {
+            "$ref": "#/components/schemas/CreateAddressDto"
+          }
+        },
+        "required": [
+          "name",
+          "legalName",
+          "about",
+          "email",
+          "address"
+        ]
+      },
+      "UpdateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "ONG Amigos da Natureza"
+          },
+          "legalName": {
+            "type": "string",
+            "example": "Associação Amigos da Natureza"
+          },
+          "about": {
+            "type": "string",
+            "example": "Organização dedicada à preservação ambiental..."
+          },
+          "logoUrl": {
+            "type": "string",
+            "example": "https://example.com/logo.jpg"
+          },
+          "coverUrl": {
+            "type": "string",
+            "example": "https://example.com/cover.jpg"
+          },
+          "website": {
+            "type": "string",
+            "example": "https://ongamigosdanatureza.org"
+          },
+          "email": {
+            "type": "string",
+            "example": "contato@ongamigosdanatureza.org"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+5511999999999"
+          },
+          "address": {
+            "$ref": "#/components/schemas/CreateAddressDto"
+          }
+        }
+      },
+      "CreateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Campanha de Arrecadação para Crianças"
+          },
+          "description": {
+            "type": "string",
+            "example": "Ajude-nos a arrecadar fundos para crianças carentes..."
+          },
+          "content": {
+            "type": "string",
+            "example": "<p>Conteúdo detalhado da campanha em HTML</p>"
+          },
+          "goal": {
+            "type": "number",
+            "example": 10000
+          },
+          "endDate": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2023-12-31"
+          },
+          "coverUrl": {
+            "type": "string",
+            "example": "https://example.com/cover.jpg"
+          },
+          "tags": {
+            "example": [
+              "tag1",
+              "tag2"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending_approval",
+              "active",
+              "completed",
+              "cancelled"
+            ],
+            "default": "draft"
+          },
+          "organizationId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "categoryIds": {
+            "example": [
+              "123e4567-e89b-12d3-a456-426614174000"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "content",
+          "goal",
+          "organizationId"
+        ]
+      },
+      "UpdateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Campanha de Arrecadação para Crianças"
+          },
+          "description": {
+            "type": "string",
+            "example": "Ajude-nos a arrecadar fundos para crianças carentes..."
+          },
+          "content": {
+            "type": "string",
+            "example": "<p>Conteúdo detalhado da campanha em HTML</p>"
+          },
+          "goal": {
+            "type": "number",
+            "example": 10000
+          },
+          "endDate": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2023-12-31"
+          },
+          "coverUrl": {
+            "type": "string",
+            "example": "https://example.com/cover.jpg"
+          },
+          "tags": {
+            "example": [
+              "tag1",
+              "tag2"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending_approval",
+              "active",
+              "completed",
+              "cancelled"
+            ],
+            "default": "draft"
+          },
+          "organizationId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "categoryIds": {
+            "example": [
+              "123e4567-e89b-12d3-a456-426614174000"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreateDonationDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 100
+          },
+          "campaignId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "CREDIT_CARD",
+              "DEBIT_CARD",
+              "PIX",
+              "BANK_TRANSFER",
+              "BOLETO",
+              "WALLET"
+            ],
+            "example": "CREDIT_CARD"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "REFUNDED"
+            ],
+            "default": "PENDING"
+          },
+          "message": {
+            "type": "string",
+            "example": "Doação anônima"
+          },
+          "isAnonymous": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "amount",
+          "campaignId",
+          "paymentMethod"
+        ]
+      },
+      "UpdateDonationDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 100
+          },
+          "campaignId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "CREDIT_CARD",
+              "DEBIT_CARD",
+              "PIX",
+              "BANK_TRANSFER",
+              "BOLETO",
+              "WALLET"
+            ],
+            "example": "CREDIT_CARD"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "REFUNDED"
+            ],
+            "default": "PENDING"
+          },
+          "message": {
+            "type": "string",
+            "example": "Doação anônima"
+          },
+          "isAnonymous": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "CreateWalletDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "balance": {
+            "type": "number",
+            "example": 0
+          },
+          "description": {
+            "type": "string",
+            "example": "Carteira principal"
+          }
+        },
+        "required": [
+          "userId",
+          "balance"
+        ]
+      },
+      "UpdateWalletDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "balance": {
+            "type": "number",
+            "example": 0
+          },
+          "description": {
+            "type": "string",
+            "example": "Carteira principal"
+          }
+        }
+      },
+      "CreatePaymentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 100
+          },
+          "donationId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "CREDIT_CARD",
+              "DEBIT_CARD",
+              "PIX",
+              "BANK_TRANSFER",
+              "BOLETO",
+              "WALLET"
+            ],
+            "example": "CREDIT_CARD"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "REFUNDED"
+            ],
+            "default": "PENDING"
+          },
+          "transactionId": {
+            "type": "string",
+            "example": "Transação 123456"
+          },
+          "paymentDetails": {
+            "type": "string",
+            "example": "{\"cardLastFour\":\"1234\"}"
+          }
+        },
+        "required": [
+          "amount",
+          "donationId",
+          "paymentMethod"
+        ]
+      },
+      "ProcessWalletPaymentDto": {
+        "type": "object",
+        "properties": {
+          "donationId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "walletId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "amount": {
+            "type": "number",
+            "example": 100
+          },
+          "paymentMethodType": {
+            "type": "string",
+            "enum": [
+              "credit_card",
+              "debit_card",
+              "bank_transfer",
+              "pix",
+              "wallet"
+            ],
+            "default": "wallet",
+            "description": "Opcional; será tratado como WALLET de qualquer forma."
+          },
+          "description": {
+            "type": "string",
+            "example": "Pagamento via carteira"
+          }
+        },
+        "required": [
+          "donationId",
+          "walletId",
+          "amount"
+        ]
+      },
+      "UpdatePaymentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 100
+          },
+          "donationId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "CREDIT_CARD",
+              "DEBIT_CARD",
+              "PIX",
+              "BANK_TRANSFER",
+              "BOLETO",
+              "WALLET"
+            ],
+            "example": "CREDIT_CARD"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "REFUNDED"
+            ],
+            "default": "PENDING"
+          },
+          "transactionId": {
+            "type": "string",
+            "example": "Transação 123456"
+          },
+          "paymentDetails": {
+            "type": "string",
+            "example": "{\"cardLastFour\":\"1234\"}"
+          }
+        }
+      },
+      "CreateCommentDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "Conteúdo do comentário",
+            "example": "Ótima iniciativa! Parabéns pelo projeto."
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "ID da campanha relacionada ao comentário",
+            "example": "uuid"
+          }
+        },
+        "required": [
+          "content",
+          "campaignId"
+        ]
+      },
+      "UpdateCommentDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "Conteúdo atualizado do comentário",
+            "example": "Conteúdo atualizado do comentário"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "CreateUpdateDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título da atualização",
+            "example": "Progresso do projeto"
+          },
+          "content": {
+            "type": "string",
+            "description": "Conteúdo da atualização",
+            "example": "Estamos felizes em anunciar que atingimos 50% da meta!"
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "ID da campanha relacionada à atualização",
+            "example": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "content",
+          "campaignId"
+        ]
+      },
+      "UpdateUpdateDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título da atualização",
+            "example": "Progresso do projeto"
+          },
+          "content": {
+            "type": "string",
+            "description": "Conteúdo da atualização",
+            "example": "Estamos felizes em anunciar que atingimos 50% da meta!"
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "ID da campanha relacionada à atualização",
+            "example": "uuid"
+          }
+        }
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome da categoria",
+            "example": "Educação"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Slug único da categoria (se não enviar, será gerado a partir do nome)",
+            "example": "educacao"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição da categoria",
+            "example": "Projetos relacionados à educação"
+          },
+          "iconUrl": {
+            "type": "string",
+            "description": "URL do ícone da categoria",
+            "example": "https://example.com/icons/education.svg"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome da categoria",
+            "example": "Educação"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Slug único da categoria (se não enviar, será gerado a partir do nome)",
+            "example": "educacao"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição da categoria",
+            "example": "Projetos relacionados à educação"
+          },
+          "iconUrl": {
+            "type": "string",
+            "description": "URL do ícone da categoria",
+            "example": "https://example.com/icons/education.svg"
+          }
+        }
+      },
+      "CreateChatDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Tipo de chat (DIRECT para conversas privadas, GROUP para grupos)",
+            "enum": [
+              "DIRECT",
+              "GROUP"
+            ],
+            "example": "DIRECT"
+          },
+          "title": {
+            "type": "string",
+            "description": "Título do chat (opcional para chats diretos, obrigatório para grupos)",
+            "example": "Equipe de Desenvolvimento"
+          },
+          "participantIds": {
+            "description": "IDs dos participantes do chat",
+            "example": [
+              "uuid1",
+              "uuid2"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "participantIds"
+        ]
+      },
+      "CreateMessageDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "Conteúdo da mensagem",
+            "example": "Olá, como vai?"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "CreateOpportunityDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título da oportunidade de voluntariado",
+            "example": "Ajude na distribuição de alimentos"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição detalhada da oportunidade",
+            "example": "Precisamos de voluntários para ajudar na distribuição de alimentos para famílias carentes."
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "ID da campanha relacionada",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "location": {
+            "type": "string",
+            "description": "Localização da oportunidade",
+            "example": "São Paulo, SP"
+          },
+          "requiredVolunteers": {
+            "type": "number",
+            "description": "Número de voluntários necessários",
+            "example": 10
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Data de início da oportunidade",
+            "example": "2023-12-01T09:00:00Z"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Data de término da oportunidade",
+            "example": "2023-12-01T17:00:00Z"
+          },
+          "requiredSkills": {
+            "type": "string",
+            "description": "Habilidades necessárias",
+            "example": "Comunicação, trabalho em equipe"
+          },
+          "benefits": {
+            "type": "string",
+            "description": "Benefícios oferecidos aos voluntários",
+            "example": "Certificado de participação, alimentação no local"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "campaignId",
+          "location",
+          "requiredVolunteers",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "UpdateOpportunityDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título da oportunidade de voluntariado",
+            "example": "Ajude na distribuição de alimentos"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição detalhada da oportunidade",
+            "example": "Precisamos de voluntários para ajudar na distribuição de alimentos para famílias carentes."
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "ID da campanha relacionada",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "location": {
+            "type": "string",
+            "description": "Localização da oportunidade",
+            "example": "São Paulo, SP"
+          },
+          "requiredVolunteers": {
+            "type": "number",
+            "description": "Número de voluntários necessários",
+            "example": 10
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Data de início da oportunidade",
+            "example": "2023-12-01T09:00:00Z"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Data de término da oportunidade",
+            "example": "2023-12-01T17:00:00Z"
+          },
+          "requiredSkills": {
+            "type": "string",
+            "description": "Habilidades necessárias",
+            "example": "Comunicação, trabalho em equipe"
+          },
+          "benefits": {
+            "type": "string",
+            "description": "Benefícios oferecidos aos voluntários",
+            "example": "Certificado de participação, alimentação no local"
+          },
+          "requirements": {
+            "type": "object",
+            "description": "Requisitos para participar da oportunidade",
+            "example": "Experiência em organização de eventos"
+          },
+          "remote": {
+            "type": "boolean",
+            "description": "Se a oportunidade pode ser realizada remotamente",
+            "example": true
+          }
+        }
+      },
+      "CreateApplicationDto": {
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "description": "ID da oportunidade de voluntariado",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "message": {
+            "type": "string",
+            "description": "Mensagem do voluntário explicando por que deseja participar",
+            "example": "Gostaria de contribuir com minha experiência em organização de eventos."
+          },
+          "skills": {
+            "type": "string",
+            "description": "Habilidades relevantes do voluntário para esta oportunidade",
+            "example": "Comunicação, organização, experiência prévia em eventos beneficentes"
+          },
+          "availability": {
+            "type": "string",
+            "description": "Disponibilidade de horários",
+            "example": "Disponível aos finais de semana e nas noites de segunda e quarta"
+          }
+        },
+        "required": [
+          "opportunityId"
+        ]
+      },
+      "CreateEventDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título do evento",
+            "example": "Workshop de Arrecadação de Fundos"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição detalhada do evento",
+            "example": "Aprenda técnicas eficazes para arrecadar fundos para sua causa social."
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "ID da campanha relacionada",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "organizationId": {
+            "type": "string",
+            "description": "ID da organização relacionada",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "location": {
+            "type": "string",
+            "description": "Local do evento",
+            "example": "Centro de Convenções, São Paulo"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Data e hora de início do evento",
+            "example": "2023-12-01T18:00:00Z"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Data e hora de término do evento",
+            "example": "2023-12-01T21:00:00Z"
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Capacidade máxima de participantes",
+            "example": 100
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "description": "URL da imagem de capa do evento",
+            "example": "https://example.com/event-cover.jpg"
+          },
+          "isOnline": {
+            "type": "boolean",
+            "description": "Indica se o evento é online",
+            "example": false,
+            "default": false
+          },
+          "onlineLink": {
+            "type": "string",
+            "description": "Link para o evento online (se aplicável)",
+            "example": "https://zoom.us/j/123456789"
+          },
+          "isFree": {
+            "type": "boolean",
+            "description": "Indica se o evento é gratuito",
+            "example": true,
+            "default": true
+          },
+          "ticketPrice": {
+            "type": "number",
+            "description": "Preço do ingresso (se não for gratuito)",
+            "example": 50
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "location",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "UpdateEventDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título do evento",
+            "example": "Workshop de Arrecadação de Fundos"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição detalhada do evento",
+            "example": "Aprenda técnicas eficazes para arrecadar fundos para sua causa social."
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "ID da campanha relacionada",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "organizationId": {
+            "type": "string",
+            "description": "ID da organização relacionada",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "location": {
+            "type": "string",
+            "description": "Local do evento",
+            "example": "Centro de Convenções, São Paulo"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Data e hora de início do evento",
+            "example": "2023-12-01T18:00:00Z"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Data e hora de término do evento",
+            "example": "2023-12-01T21:00:00Z"
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Capacidade máxima de participantes",
+            "example": 100
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "description": "URL da imagem de capa do evento",
+            "example": "https://example.com/event-cover.jpg"
+          },
+          "isOnline": {
+            "type": "boolean",
+            "description": "Indica se o evento é online",
+            "example": false,
+            "default": false
+          },
+          "onlineLink": {
+            "type": "string",
+            "description": "Link para o evento online (se aplicável)",
+            "example": "https://zoom.us/j/123456789"
+          },
+          "isFree": {
+            "type": "boolean",
+            "description": "Indica se o evento é gratuito",
+            "example": true,
+            "default": true
+          },
+          "ticketPrice": {
+            "type": "number",
+            "description": "Preço do ingresso (se não for gratuito)",
+            "example": 50
+          }
+        }
+      },
+      "RegisterEventDto": {
+        "type": "object",
+        "properties": {
+          "guestName": {
+            "type": "string",
+            "description": "Nome do participante (para convidados não registrados)",
+            "example": "João Silva"
+          },
+          "guestEmail": {
+            "type": "string",
+            "description": "Email do participante (para convidados não registrados)",
+            "example": "joao.silva@example.com"
+          },
+          "ticketQuantity": {
+            "type": "number",
+            "description": "Quantidade de ingressos",
+            "example": 2,
+            "default": 1
+          },
+          "comments": {
+            "type": "string",
+            "description": "Comentários ou requisitos especiais",
+            "example": "Preciso de acessibilidade para cadeira de rodas"
+          }
+        },
+        "required": [
+          "ticketQuantity"
+        ]
+      },
+      "CreateArticleDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título do artigo"
+          },
+          "content": {
+            "type": "string",
+            "description": "Conteúdo do artigo (Markdown ou HTML)"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Breve resumo do artigo"
+          },
+          "coverUrl": {
+            "type": "string",
+            "description": "URL da imagem de capa"
+          },
+          "categoryIds": {
+            "description": "Lista de IDs de categorias do artigo",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "published": {
+            "type": "boolean",
+            "description": "Publicar imediatamente?"
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ]
+      },
+      "UpdateArticleDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título do artigo"
+          },
+          "content": {
+            "type": "string",
+            "description": "Conteúdo do artigo (Markdown ou HTML)"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Breve resumo do artigo"
+          },
+          "coverUrl": {
+            "type": "string",
+            "description": "URL da imagem de capa"
+          },
+          "categoryIds": {
+            "description": "Lista de IDs de categorias do artigo",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "published": {
+            "type": "boolean",
+            "description": "Publicar imediatamente?"
+          }
+        }
+      }
+    }
+  }
+}
