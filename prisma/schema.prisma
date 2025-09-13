@@ -161,7 +161,6 @@ enum RegistrationStatus {
   CANCELLED
 }
 
-
 enum CampaignStatus {
   draft
   active
