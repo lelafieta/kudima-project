@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateChatDto } from './dto/create-chat.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
+import { ChatType, Prisma } from '@prisma/client';
 
 @Injectable()
 export class ChatService {
@@ -10,76 +11,85 @@ export class ChatService {
   async createChat(createChatDto: CreateChatDto) {
     const { type, title, participantIds } = createChatDto;
 
+    if (!Array.isArray(participantIds) || participantIds.length === 0) {
+      throw new BadRequestException('participantIds deve conter pelo menos 1 usuário.');
+    }
+    const ids = Array.from(new Set(participantIds));
+
+    // valida enum ChatType (evita type string solto)
+    const chatType = type as unknown as ChatType;
+    if (!Object.values(ChatType).includes(chatType)) {
+      throw new BadRequestException(
+        `type inválido: ${type}. Valores permitidos: ${Object.values(ChatType).join(', ')}`
+      );
+    }
+
     // Verificar se todos os participantes existem
     const users = await this.prisma.user.findMany({
-      where: {
-        id: {
-          in: participantIds,
-        },
-      },
+      where: { id: { in: ids } },
+      select: { id: true },
     });
-
-    if (users.length !== participantIds.length) {
+    if (users.length !== ids.length) {
       throw new NotFoundException('Um ou mais participantes não foram encontrados');
     }
 
-    // Criar chat e participantes em uma transação
-    return this.prisma.$transaction(async (prisma) => {
-      const chat = await prisma.chat.create({
+    // Transação tipada com tx
+    return this.prisma.$transaction(async (tx) => {
+      const chat = await tx.chat.create({
         data: {
-          type,
-          title,
+          type: chatType,
+          title: title ?? null,
         },
       });
 
-      // Adicionar participantes
-      await Promise.all(
-        participantIds.map((userId) =>
-          prisma.chatParticipant.create({
-            data: {
-              chatId: chat.id,
-              userId,
-            },
-          }),
-        ),
-      );
+      await tx.chatParticipant.createMany({
+        data: ids.map((userId) => ({ chatId: chat.id, userId })),
+        skipDuplicates: true,
+      });
 
-      return this.findOne(chat.id);
+      // Retornar o chat recém-criado usando o mesmo tx (evita mix de clients)
+      const full = await tx.chat.findUnique({
+        where: { id: chat.id },
+        include: {
+          participants: {
+            include: {
+              user: { select: { id: true, displayName: true, email: true, avatarUrl: true } },
+            },
+          },
+          messages: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            include: {
+              sender: { select: { id: true, displayName: true, email: true, avatarUrl: true } },
+            },
+          },
+        },
+      });
+
+      // por segurança (não deve acontecer)
+      if (!full) throw new NotFoundException('Falha ao carregar chat recém-criado');
+      return full;
     });
   }
 
   async findAll(userId: string) {
     return this.prisma.chat.findMany({
-      where: {
-        participants: {
-          some: {
-            userId,
-          },
-        },
-      },
+      where: { participants: { some: { userId } } },
       include: {
         participants: {
           include: {
-            user: {
-              select: {
-                id: true,
-                displayName: true,
-                email: true,
-                avatarUrl: true,
-              },
-            },
+            user: { select: { id: true, displayName: true, email: true, avatarUrl: true } },
           },
         },
         messages: {
-          orderBy: {
-            createdAt: 'desc',
-          },
+          orderBy: { createdAt: 'desc' },
           take: 1,
+          include: {
+            sender: { select: { id: true, displayName: true, email: true, avatarUrl: true } },
+          },
         },
       },
-      orderBy: {
-        updatedAt: 'desc',
-      },
+      orderBy: { updatedAt: 'desc' },
     });
   }
 
@@ -89,28 +99,16 @@ export class ChatService {
       include: {
         participants: {
           include: {
-            user: {
-              select: {
-                id: true,
-                displayName: true,
-                email: true,
-                avatarUrl: true,
-              },
-            },
+            user: { select: { id: true, displayName: true, email: true, avatarUrl: true } },
           },
         },
       },
     });
-
-    if (!chat) {
-      throw new NotFoundException(`Chat com ID ${id} não encontrado`);
-    }
-
+    if (!chat) throw new NotFoundException(`Chat com ID ${id} não encontrado`);
     return chat;
   }
 
   async getMessages(chatId: string, skip = 0, take = 20) {
-    // Verificar se o chat existe
     await this.findOne(chatId);
 
     const [messages, total] = await Promise.all([
@@ -118,119 +116,51 @@ export class ChatService {
         where: { chatId },
         skip: Number(skip),
         take: Number(take),
-        orderBy: {
-          createdAt: 'desc',
-        },
+        orderBy: { createdAt: 'desc' },
         include: {
-          sender: {
-            select: {
-              id: true,
-              displayName: true,
-              email: true,
-              avatarUrl: true,
-            },
-          },
+          sender: { select: { id: true, displayName: true, email: true, avatarUrl: true } },
         },
       }),
       this.prisma.chatMessage.count({ where: { chatId } }),
     ]);
 
-    return {
-      data: messages,
-      meta: {
-        total,
-        skip: Number(skip),
-        take: Number(take),
-      },
-    };
+    return { data: messages, meta: { total, skip: Number(skip), take: Number(take) } };
   }
 
-  async createMessage(chatId: string, userId: string, createMessageDto: CreateMessageDto) {
-    // Verificar se o chat existe
+  async createMessage(chatId: string, userId: string, dto: CreateMessageDto) {
     const chat = await this.findOne(chatId);
-
-    // Verificar se o usuário é participante do chat
     const isParticipant = chat.participants.some((p) => p.userId === userId);
-    if (!isParticipant) {
-      throw new NotFoundException(`Usuário não é participante deste chat`);
-    }
+    if (!isParticipant) throw new ForbiddenException('Usuário não é participante deste chat');
 
-    // Criar mensagem
     const message = await this.prisma.chatMessage.create({
-      data: {
-        chatId,
-        senderId: userId,
-        content: createMessageDto.content,
-      },
+      data: { chatId, senderId: userId, content: dto.content },
       include: {
-        sender: {
-          select: {
-            id: true,
-            displayName: true,
-            email: true,
-            avatarUrl: true,
-          },
-        },
+        sender: { select: { id: true, displayName: true, email: true, avatarUrl: true } },
       },
     });
 
-    // Atualizar timestamp do chat
-    await this.prisma.chat.update({
-      where: { id: chatId },
-      data: { updatedAt: new Date() },
-    });
-
+    await this.prisma.chat.update({ where: { id: chatId }, data: { updatedAt: new Date() } });
     return message;
   }
 
   async addParticipant(chatId: string, userId: string) {
-    // Verificar se o chat existe
     await this.findOne(chatId);
 
-    // Verificar se o usuário existe
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException(`Usuário com ID ${userId} não encontrado`);
 
-    if (!user) {
-      throw new NotFoundException(`Usuário com ID ${userId} não encontrado`);
+    try {
+      await this.prisma.chatParticipant.create({ data: { chatId, userId } });
+    } catch {
+      // unique violation (chatId,userId) — ok ignorar
     }
-
-    // Verificar se o usuário já é participante
-    const existingParticipant = await this.prisma.chatParticipant.findFirst({
-      where: {
-        chatId,
-        userId,
-      },
-    });
-
-    if (existingParticipant) {
-      return this.findOne(chatId);
-    }
-
-    // Adicionar participante
-    await this.prisma.chatParticipant.create({
-      data: {
-        chatId,
-        userId,
-      },
-    });
 
     return this.findOne(chatId);
   }
 
   async removeParticipant(chatId: string, userId: string) {
-    // Verificar se o chat existe
     await this.findOne(chatId);
-
-    // Remover participante
-    await this.prisma.chatParticipant.deleteMany({
-      where: {
-        chatId,
-        userId,
-      },
-    });
-
+    await this.prisma.chatParticipant.deleteMany({ where: { chatId, userId } });
     return this.findOne(chatId);
   }
 }

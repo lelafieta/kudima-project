@@ -84,4 +84,7 @@ export class CreateOpportunityDto {
   @IsString()
   @IsOptional()
   benefits?: string;
+  requirements: any;
+  remote: boolean;
+  slots: any;
 }

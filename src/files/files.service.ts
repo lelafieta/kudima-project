@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
-import * as fs from 'fs';
+import { promises as fs } from 'fs';
 import * as path from 'path';
+import { MediaType } from '@prisma/client';
 
 @Injectable()
 export class FilesService {
@@ -11,98 +12,79 @@ export class FilesService {
     private configService: ConfigService,
   ) {}
 
+  private mimeToMediaType(mime?: string): MediaType {
+    if (mime?.startsWith('image/')) return MediaType.image;
+    if (mime?.startsWith('video/')) return MediaType.video;
+    return MediaType.file;
+  }
+
+  private buildPublicUrl(filename: string) {
+    // Opcional: configure FILES_PUBLIC_BASE para CDN/host externo
+    const base = this.configService.get<string>('FILES_PUBLIC_BASE');
+    return base ? `${base.replace(/\/$/, '')}/${filename}` : `/files/${filename}`;
+  }
+
   async saveFileInfo(file: Express.Multer.File, userId: string, description?: string) {
-    return this.prisma.file.create({
+    return this.prisma.media.create({
       data: {
+        type: this.mimeToMediaType(file.mimetype),
+        url: this.buildPublicUrl(file.filename),
+        alt: description ?? file.originalname,   // schema tem 'alt', não 'description'
         filename: file.filename,
-        originalName: file.originalname,
-        mimeType: file.mimetype,
         size: file.size,
-        path: file.path,
-        url: `/files/${file.filename}`,
-        description,
-        uploadedBy: {
-          connect: {
-            id: userId,
-          },
-        },
+        mimeType: file.mimetype,
+        uploader: { connect: { id: userId } },  // relação correta
       },
     });
   }
 
   async findAll(userId: string, skip = 0, take = 20) {
-    const [files, total] = await Promise.all([
-      this.prisma.file.findMany({
-        where: {
-          uploadedById: userId,
-        },
+    const [items, total] = await Promise.all([
+      this.prisma.media.findMany({
+        where: { uploaderId: userId },
         skip: Number(skip),
         take: Number(take),
-        orderBy: {
-          createdAt: 'desc',
-        },
+        orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.file.count({
-        where: {
-          uploadedById: userId,
-        },
-      }),
+      this.prisma.media.count({ where: { uploaderId: userId } }),
     ]);
 
     return {
-      data: files,
-      meta: {
-        total,
-        skip: Number(skip),
-        take: Number(take),
-      },
+      data: items,
+      meta: { total, skip: Number(skip), take: Number(take) },
     };
   }
 
   async findOne(id: string) {
-    const file = await this.prisma.file.findUnique({
-      where: { id },
-    });
-
-    if (!file) {
-      throw new NotFoundException(`Arquivo com ID ${id} não encontrado`);
-    }
-
-    return file;
+    const media = await this.prisma.media.findUnique({ where: { id } });
+    if (!media) throw new NotFoundException(`Arquivo (media) com ID ${id} não encontrado`);
+    return media;
   }
 
   async findByFilename(filename: string) {
-    const file = await this.prisma.file.findFirst({
-      where: { filename },
-    });
-
-    if (!file) {
-      throw new NotFoundException(`Arquivo ${filename} não encontrado`);
-    }
-
-    return file;
+    const media = await this.prisma.media.findFirst({ where: { filename } });
+    if (!media) throw new NotFoundException(`Arquivo ${filename} não encontrado`);
+    return media;
   }
 
   getFilePath(filename: string) {
-    const uploadDir = this.configService.get('UPLOAD_DESTINATION', './uploads');
+    const uploadDir = this.configService.get<string>('UPLOAD_DESTINATION', './uploads');
     return path.join(uploadDir, filename);
   }
 
   async remove(id: string) {
-    const file = await this.findOne(id);
+    const media = await this.findOne(id);
 
-    // Remover arquivo físico
+    // tenta remover o arquivo físico (usa caminho a partir do filename)
     try {
-      fs.unlinkSync(file.path);
-    } catch (error) {
-      console.error(`Erro ao remover arquivo físico: ${error.message}`);
+      const fullpath = this.getFilePath(media.filename);
+      await fs.unlink(fullpath);
+    } catch (err: any) {
+      // Se o arquivo já não existe, seguimos apenas removendo do banco
+      // console.warn(`Não foi possível remover fisicamente: ${err?.message}`);
     }
 
-    // Remover registro do banco de dados
-    await this.prisma.file.delete({
-      where: { id },
-    });
-
+    await this.prisma.media.delete({ where: { id } });
     return { success: true };
   }
 }

@@ -24,7 +24,7 @@ export class CategoriesController {
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin')
   @ApiOperation({ summary: 'Criar uma nova categoria (somente admin)' })
   create(@Body() createCategoryDto: CreateCategoryDto) {
     return this.categoriesService.create(createCategoryDto);
@@ -45,7 +45,7 @@ export class CategoriesController {
   @Patch(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin')
   @ApiOperation({ summary: 'Atualizar uma categoria (somente admin)' })
   update(@Param('id') id: string, @Body() updateCategoryDto: UpdateCategoryDto) {
     return this.categoriesService.update(id, updateCategoryDto);
@@ -54,7 +54,7 @@ export class CategoriesController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin')
   @ApiOperation({ summary: 'Remover uma categoria (somente admin)' })
   remove(@Param('id') id: string) {
     return this.categoriesService.remove(id);

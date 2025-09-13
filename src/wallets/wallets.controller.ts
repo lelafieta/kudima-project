@@ -15,7 +15,7 @@ import { UpdateWalletDto } from './dto/update-wallet.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { Role } from '../auth/enums/role.enum';
+// import { Role } from '../auth/enums/role.enum';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { User } from '@prisma/client';
 import {
@@ -36,7 +36,7 @@ export class WalletsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles('admin')
   @ApiOperation({ summary: 'Criar uma nova carteira' })
   @ApiResponse({ status: 201, description: 'Carteira criada com sucesso' })
   @ApiResponse({ status: 400, description: 'Dados inválidos' })
@@ -48,7 +48,7 @@ export class WalletsController {
 
   @Get()
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles('admin')
   @ApiOperation({ summary: 'Listar todas as carteiras' })
   @ApiResponse({ status: 200, description: 'Lista de carteiras' })
   @ApiResponse({ status: 401, description: 'Não autorizado' })
@@ -68,7 +68,7 @@ export class WalletsController {
 
   @Get(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles('admin')
   @ApiOperation({ summary: 'Obter uma carteira pelo ID' })
   @ApiParam({ name: 'id', description: 'ID da carteira' })
   @ApiResponse({ status: 200, description: 'Carteira encontrada' })
@@ -81,7 +81,7 @@ export class WalletsController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles('admin')
   @ApiOperation({ summary: 'Atualizar uma carteira' })
   @ApiParam({ name: 'id', description: 'ID da carteira' })
   @ApiResponse({ status: 200, description: 'Carteira atualizada' })
@@ -94,7 +94,7 @@ export class WalletsController {
 
   @Delete(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles('admin')
   @ApiOperation({ summary: 'Remover uma carteira' })
   @ApiParam({ name: 'id', description: 'ID da carteira' })
   @ApiResponse({ status: 200, description: 'Carteira removida' })

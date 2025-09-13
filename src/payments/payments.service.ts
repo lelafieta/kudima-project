@@ -1,9 +1,15 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreatePaymentDto, PaymentMethod } from './dto/create-payment.dto';
+import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { ProcessWalletPaymentDto } from './dto/payment-wallet.dto';
+import {
+  PaymentMethodType,
+  PaymentStatus,
+  WalletTransactionType,
+  Prisma,
+} from '@prisma/client';
 
 @Injectable()
 export class PaymentsService {
@@ -12,158 +18,180 @@ export class PaymentsService {
     private configService: ConfigService,
   ) {}
 
+  // ---------- CARTEIRA (Wallet) ----------
   async processWalletPayment(paymentData: ProcessWalletPaymentDto) {
-    // Verificar se a doação existe
+    // 1) Valida doação
     const donation = await this.prisma.donation.findUnique({
       where: { id: paymentData.donationId },
-      include: {
-        campaign: true,
-      },
+      include: { campaign: true },
     });
-
     if (!donation) {
-      throw new NotFoundException(
-        `Doação com ID ${paymentData.donationId} não encontrada`,
-      );
+      throw new NotFoundException(`Doação com ID ${paymentData.donationId} não encontrada`);
     }
 
-    // Verificar se a carteira existe
+    // 2) Valida carteira + usuário
     const wallet = await this.prisma.wallet.findUnique({
       where: { id: paymentData.walletId },
       include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            displayName: true,
-          },
-        },
+        user: { select: { id: true, email: true, displayName: true } },
       },
     });
-
-    if (!wallet) {
-      throw new NotFoundException(
-        `Carteira com ID ${paymentData.walletId} não encontrada`,
-      );
-    }
-
-    // Verificar se há saldo suficiente
+    if (!wallet) throw new NotFoundException(`Carteira com ID ${paymentData.walletId} não encontrada`);
     if (wallet.balance < paymentData.amount) {
       throw new BadRequestException('Saldo insuficiente na carteira');
     }
+    const userId = wallet.user?.id;
+    if (!userId) {
+      throw new BadRequestException('Carteira não está vinculada a um usuário');
+    }
 
-    // Usar transação do Prisma para garantir atomicidade
-    return this.prisma.$transaction(async (prisma) => {
-      // Criar transação na carteira
-      const walletTransaction = await prisma.walletTransaction.create({
+    // 3) Garante existir um PaymentMethod do tipo WALLET para esse usuário
+    let pm = await this.prisma.paymentMethod.findFirst({
+      where: { userId, type: PaymentMethodType.wallet },
+    });
+    if (!pm) {
+      pm = await this.prisma.paymentMethod.create({
         data: {
-          walletId: paymentData.walletId,
-          amount: -paymentData.amount, // Valor negativo para saída
-          type: 'PAYMENT',
-          description: paymentData.description || `Pagamento para campanha: ${donation.campaign.title}`,
+          userId,
+          type: PaymentMethodType.wallet,
+          provider: 'WALLET', // provedor lógico interno
+          isDefault: false,
+        },
+      });
+    }
+
+    // 4) Transação atômica
+    return this.prisma.$transaction(async (tx) => {
+      // 4.1) Lança transação de carteira (saída)
+      const walletTransaction = await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          amount: paymentData.amount * -1, // saída
+          type: WalletTransactionType.PAYMENT,
+          description:
+            paymentData.description ?? `Pagamento para campanha: ${donation.campaign.title}`,
           balanceBefore: wallet.balance,
           balanceAfter: wallet.balance - paymentData.amount,
         },
       });
 
-      // Atualizar saldo da carteira
-      const updatedWallet = await prisma.wallet.update({
-        where: { id: paymentData.walletId },
-        data: {
-          balance: {
-            decrement: paymentData.amount,
-          },
-        },
+      // 4.2) Atualiza saldo da carteira
+      const updatedWallet = await tx.wallet.update({
+        where: { id: wallet.id },
+        data: { balance: { decrement: paymentData.amount } },
       });
 
-      // Criar registro de pagamento
-      const payment = await prisma.payment.create({
+      // 4.3) Cria o Payment corretamente (sem donationId/transactionId/paymentDetails)
+      const payment = await tx.payment.create({
         data: {
           amount: paymentData.amount,
-          donationId: paymentData.donationId,
-          paymentMethod: PaymentMethod.WALLET,
-          status: 'COMPLETED',
-          transactionId: `wallet_tx_${walletTransaction.id}`,
-          paymentDetails: JSON.stringify({
+          currency: donation.currency ?? 'BRL',
+          status: PaymentStatus.completed,
+          provider: 'WALLET',
+          providerPaymentId: `wallet_tx_${walletTransaction.id}`,
+          providerFee: 0,
+          metadata: {
             processor: 'WalletSystem',
-            walletId: paymentData.walletId,
-            transactionId: walletTransaction.id,
+            walletId: wallet.id,
+            walletTransactionId: walletTransaction.id,
+            donationId: donation.id,
             amount: paymentData.amount,
-            currency: 'BRL',
+            currency: donation.currency ?? 'BRL',
             timestamp: new Date().toISOString(),
-            user: {
-              id: wallet.user.id,
-              email: wallet.user.email,
-              displayName: wallet.user.displayName,
-            },
-          }),
+            user: wallet.user,
+          } as Prisma.InputJsonValue,
+          paymentMethodId: pm.id,
         },
         include: {
-          donation: {
-            include: {
-              campaign: true,
-            },
-          },
+          donation: { include: { campaign: true } },
         },
       });
 
-      // Atualizar status da doação
-      await prisma.donation.update({
-        where: { id: paymentData.donationId },
-        data: { paymentStatus: 'COMPLETED' },
+      // 4.4) Vincula a doação ao pagamento e atualiza status da doação
+      await tx.donation.update({
+        where: { id: donation.id },
+        data: {
+          status: PaymentStatus.completed, // campo correto no schema é "status"
+          payment: { connect: { id: payment.id } },
+        },
       });
 
-      return {
-        payment,
-        walletTransaction,
-        wallet: updatedWallet,
-      };
+      return { payment, walletTransaction, wallet: updatedWallet };
     });
   }
 
-  async create(createPaymentDto: CreatePaymentDto) {
-    // Verificar se a doação existe
+  // ---------- CRIAÇÃO (gateway simulado) ----------
+  async create(dto: CreatePaymentDto) {
+    // 1) Valida doação
     const donation = await this.prisma.donation.findUnique({
-      where: { id: createPaymentDto.donationId },
+      where: { id: (dto as any).donationId },
+      include: { user: true },
     });
-
     if (!donation) {
-      throw new NotFoundException(
-        `Doação com ID ${createPaymentDto.donationId} não encontrada`,
-      );
+      throw new NotFoundException(`Doação com ID ${(dto as any).donationId} não encontrada`);
     }
 
-    // Simular integração com gateway de pagamento
-    const paymentGatewayResponse = await this.processPaymentWithGateway(
-      createPaymentDto,
-    );
+    // 2) Gateway simulado
+    const gw = await this.processPaymentWithGateway(dto);
 
-    // Criar registro de pagamento
+    // 3) Resolve PaymentMethod
+    const { paymentMethodId, paymentMethodType } = dto as any;
+    let pmId: string | undefined = paymentMethodId;
+
+    if (!pmId) {
+      if (!paymentMethodType) {
+        throw new BadRequestException('Informe paymentMethodId ou paymentMethodType');
+      }
+      const type = this.normalizePaymentMethodType(paymentMethodType);
+      let pm = await this.prisma.paymentMethod.findFirst({
+        where: { userId: donation.userId, type },
+      });
+      if (!pm) {
+        pm = await this.prisma.paymentMethod.create({
+          data: {
+            userId: donation.userId,
+            type,
+            provider: (gw.details?.processor as string) ?? 'MockPaymentGateway',
+            isDefault: false,
+          },
+        });
+      }
+      pmId = pm.id;
+    }
+
+    // 4) Mapeia status
+    const mappedStatus = this.normalizePaymentStatus(gw.status);
+
+    // 5) Cria Payment
     const payment = await this.prisma.payment.create({
       data: {
-        ...createPaymentDto,
-        status: paymentGatewayResponse.status,
-        transactionId: paymentGatewayResponse.transactionId,
-        paymentDetails: JSON.stringify(paymentGatewayResponse.details),
+        amount: dto.amount,
+        currency: 'BRL',
+        status: mappedStatus,
+        provider: gw.details?.processor ?? 'MockPaymentGateway',
+        providerPaymentId: gw.transactionId,
+        providerFee: 0,
+        metadata: gw.details as Prisma.InputJsonValue,
+        paymentMethodId: pmId!,
       },
       include: {
-        donation: {
-          include: {
-            campaign: true,
-          },
-        },
+        donation: { include: { campaign: true } },
       },
     });
 
-    // Atualizar status da doação
+    // 6) Atualiza doação
     await this.prisma.donation.update({
-      where: { id: createPaymentDto.donationId },
-      data: { paymentStatus: payment.status },
+      where: { id: (dto as any).donationId },
+      data: {
+        status: mappedStatus,
+        payment: { connect: { id: payment.id } },
+      },
     });
 
     return payment;
   }
 
+  // ---------- LISTAGEM ----------
   async findAll(query: {
     donationId?: string;
     status?: string;
@@ -172,14 +200,13 @@ export class PaymentsService {
   }) {
     const { donationId, status, skip = 0, take = 10 } = query;
 
-    const where: any = {};
-
+    const where: Prisma.PaymentWhereInput = {};
     if (donationId) {
-      where.donationId = donationId;
+      // Payment não tem donationId; filtra pela relação
+      where.donation = { is: { id: donationId } };
     }
-
     if (status) {
-      where.status = status;
+      where.status = this.normalizePaymentStatus(status);
     }
 
     const [payments, total] = await Promise.all([
@@ -191,30 +218,19 @@ export class PaymentsService {
           donation: {
             include: {
               campaign: true,
-              user: {
-                select: {
-                  id: true,
-                  email: true,
-                  displayName: true,
-                },
-              },
+              user: { select: { id: true, email: true, displayName: true } },
             },
           },
+          paymentMethod: true,
         },
-        orderBy: {
-          createdAt: 'desc',
-        },
+        orderBy: { createdAt: 'desc' },
       }),
       this.prisma.payment.count({ where }),
     ]);
 
     return {
       data: payments,
-      meta: {
-        total,
-        skip: Number(skip),
-        take: Number(take),
-      },
+      meta: { total, skip: Number(skip), take: Number(take) },
     };
   }
 
@@ -225,42 +241,40 @@ export class PaymentsService {
         donation: {
           include: {
             campaign: true,
-            user: {
-              select: {
-                id: true,
-                email: true,
-                displayName: true,
-              },
-            },
+            user: { select: { id: true, email: true, displayName: true } },
           },
         },
+        paymentMethod: true,
       },
     });
-
-    if (!payment) {
-      throw new NotFoundException(`Pagamento com ID ${id} não encontrado`);
-    }
-
+    if (!payment) throw new NotFoundException(`Pagamento com ID ${id} não encontrado`);
     return payment;
   }
 
+  // ---------- UPDATE / DELETE ----------
   async update(id: string, updatePaymentDto: UpdatePaymentDto) {
-    // Verificar se o pagamento existe
     await this.findOne(id);
+
+    // Normaliza status se vier no DTO
+    let data: Prisma.PaymentUpdateInput = { ...(updatePaymentDto as any) };
+    if ((updatePaymentDto as any).status) {
+      data = { ...data, status: this.normalizePaymentStatus((updatePaymentDto as any).status) };
+    }
+    if ((updatePaymentDto as any).metadata && typeof (updatePaymentDto as any).metadata === 'object') {
+      data = { ...data, metadata: (updatePaymentDto as any).metadata as Prisma.InputJsonValue };
+    }
 
     const payment = await this.prisma.payment.update({
       where: { id },
-      data: updatePaymentDto,
-      include: {
-        donation: true,
-      },
+      data,
+      include: { donation: true, paymentMethod: true },
     });
 
-    // Se o status do pagamento foi atualizado, atualizar também o status da doação
-    if (updatePaymentDto.status) {
+    // Se alterou status, reflete na doação
+    if ((updatePaymentDto as any).status && payment.donation?.id) {
       await this.prisma.donation.update({
-        where: { id: payment.donationId },
-        data: { paymentStatus: updatePaymentDto.status },
+        where: { id: payment.donation.id },
+        data: { status: this.normalizePaymentStatus((updatePaymentDto as any).status) },
       });
     }
 
@@ -268,152 +282,113 @@ export class PaymentsService {
   }
 
   async remove(id: string) {
-    // Verificar se o pagamento existe
     await this.findOne(id);
-
-    return this.prisma.payment.delete({
-      where: { id },
-    });
+    return this.prisma.payment.delete({ where: { id } });
   }
 
+  // ---------- GATEWAY MOCK ----------
   async processPaymentWithGateway(paymentData: CreatePaymentDto) {
-    // Simulação de integração com gateway de pagamento
-    // Em um ambiente real, aqui seria feita a chamada para a API do gateway
-
-    // Simular atraso de processamento
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // Simular resposta do gateway
-    const isSuccessful = Math.random() > 0.1; // 90% de chance de sucesso
-
-    if (isSuccessful) {
-      return {
-        success: true,
-        status: 'COMPLETED',
-        transactionId: `tx_${Date.now()}`,
-        details: {
-          processor: 'MockPaymentGateway',
-          method: paymentData.paymentMethod,
-          amount: paymentData.amount,
-          currency: 'BRL',
-          timestamp: new Date().toISOString(),
-        },
-      };
-    } else {
-      return {
-        success: false,
-        status: 'FAILED',
-        transactionId: `tx_${Date.now()}`,
-        details: {
-          processor: 'MockPaymentGateway',
-          method: paymentData.paymentMethod,
-          amount: paymentData.amount,
-          currency: 'BRL',
-          timestamp: new Date().toISOString(),
-          error: 'Pagamento recusado pela operadora',
-        },
-      };
-    }
-  }
-
-  async verifyPaymentStatus(transactionId: string) {
-    // Simulação de verificação de status no gateway
-    // Em um ambiente real, aqui seria feita a chamada para a API do gateway
-
-    // Buscar pagamento pelo transactionId
-    const payment = await this.prisma.payment.findFirst({
-      where: { transactionId },
-    });
-
-    if (!payment) {
-      throw new NotFoundException(
-        `Pagamento com transactionId ${transactionId} não encontrado`,
-      );
-    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const ok = Math.random() > 0.1; // 90% sucesso
+    const status = ok ? 'COMPLETED' : 'FAILED';
 
     return {
-      transactionId,
+      success: ok,
+      status,
+      transactionId: `tx_${Date.now()}`,
+      details: {
+        processor: 'MockPaymentGateway',
+        methodType: (paymentData as any).paymentMethodType ?? 'unknown',
+        amount: paymentData.amount,
+        currency: 'BRL',
+        timestamp: new Date().toISOString(),
+      },
+    };
+  }
+
+  // ---------- VERIFICAÇÃO / REEMBOLSO ----------
+  async verifyPaymentStatus(providerPaymentId: string) {
+    const payment = await this.prisma.payment.findFirst({
+      where: { providerPaymentId },
+    });
+    if (!payment) {
+      throw new NotFoundException(`Pagamento com providerPaymentId ${providerPaymentId} não encontrado`);
+    }
+    return {
+      providerPaymentId,
       status: payment.status,
-      details: JSON.parse(payment.paymentDetails || '{}'),
+      details: payment.metadata ?? {},
     };
   }
 
   async processRefund(paymentId: string, amount?: number) {
-    // Verificar se o pagamento existe
     const payment = await this.findOne(paymentId);
-
-    if (payment.status !== 'COMPLETED') {
-      throw new Error(
-        `Não é possível reembolsar um pagamento com status ${payment.status}`,
-      );
+    if (payment.status !== PaymentStatus.completed) {
+      throw new BadRequestException(`Não é possível reembolsar um pagamento com status ${payment.status}`);
     }
 
-    // Simular integração com gateway para reembolso
-    // Em um ambiente real, aqui seria feita a chamada para a API do gateway
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const refundAmount = amount ?? payment.amount;
 
-    // Simular atraso de processamento
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    const refundAmount = amount || payment.amount;
-
-    // Atualizar status do pagamento
     const updatedPayment = await this.prisma.payment.update({
       where: { id: paymentId },
       data: {
-        status: 'REFUNDED',
-        paymentDetails: JSON.stringify({
-          ...JSON.parse(payment.paymentDetails || '{}'),
-          refund: {
-            amount: refundAmount,
-            timestamp: new Date().toISOString(),
-          },
-        }),
+        status: PaymentStatus.refunded,
+        metadata: {
+          ...(payment.metadata as Record<string, any>),
+          refund: { amount: refundAmount, timestamp: new Date().toISOString() },
+        } as Prisma.InputJsonValue,
       },
-      include: {
-        donation: true,
-      },
+      include: { donation: true },
     });
 
-    // Atualizar status da doação
-    await this.prisma.donation.update({
-      where: { id: payment.donationId },
-      data: { paymentStatus: 'REFUNDED' },
-    });
+    // Atualiza doação
+    if (updatedPayment.donation?.id) {
+      await this.prisma.donation.update({
+        where: { id: updatedPayment.donation.id },
+        data: { status: PaymentStatus.refunded },
+      });
+    }
 
     return updatedPayment;
   }
 
+  // ---------- ESTATÍSTICAS ----------
   async getPaymentStatistics() {
-    // Estatísticas gerais de pagamentos
-    const totalPayments = await this.prisma.payment.count();
-    const totalSuccessful = await this.prisma.payment.count({
-      where: { status: 'COMPLETED' },
-    });
-    const totalFailed = await this.prisma.payment.count({
-      where: { status: 'FAILED' },
-    });
-    const totalRefunded = await this.prisma.payment.count({
-      where: { status: 'REFUNDED' },
+    const [totalPayments, totalSuccessful, totalFailed, totalRefunded, totalAmountResult] =
+      await Promise.all([
+        this.prisma.payment.count(),
+        this.prisma.payment.count({ where: { status: PaymentStatus.completed } }),
+        this.prisma.payment.count({ where: { status: PaymentStatus.failed } }),
+        this.prisma.payment.count({ where: { status: PaymentStatus.refunded } }),
+        this.prisma.payment.aggregate({
+          where: { status: PaymentStatus.completed },
+          _sum: { amount: true },
+        }),
+      ]);
+
+    // Agrupa por paymentMethodId
+    const byMethod = await this.prisma.payment.groupBy({
+      by: ['paymentMethodId'],
+      where: { status: PaymentStatus.completed },
+      _count: { id: true },
+      _sum: { amount: true },
     });
 
-    // Soma total de pagamentos bem-sucedidos
-    const totalAmountResult = await this.prisma.payment.aggregate({
-      where: { status: 'COMPLETED' },
-      _sum: {
-        amount: true,
-      },
-    });
+    const methodIds = byMethod.map((m) => m.paymentMethodId);
+    const methods = methodIds.length
+      ? await this.prisma.paymentMethod.findMany({ where: { id: { in: methodIds } } })
+      : [];
 
-    // Estatísticas por método de pagamento
-    const paymentMethodStats = await this.prisma.payment.groupBy({
-      by: ['paymentMethod'],
-      _count: {
-        id: true,
-      },
-      _sum: {
-        amount: true,
-      },
-      where: { status: 'COMPLETED' },
+    const paymentMethodStats = byMethod.map((m) => {
+      const info = methods.find((pm) => pm.id === m.paymentMethodId);
+      return {
+        paymentMethodId: m.paymentMethodId,
+        type: info?.type ?? null,
+        provider: info?.provider ?? null,
+        count: m._count.id,
+        amount: m._sum.amount ?? 0,
+      };
     });
 
     return {
@@ -421,9 +396,50 @@ export class PaymentsService {
       totalSuccessful,
       totalFailed,
       totalRefunded,
-      successRate: totalPayments > 0 ? (totalSuccessful / totalPayments) * 100 : 0,
-      totalAmount: totalAmountResult._sum.amount || 0,
+      successRate: totalPayments ? (totalSuccessful / totalPayments) * 100 : 0,
+      totalAmount: totalAmountResult._sum.amount ?? 0,
       paymentMethodStats,
     };
+  }
+
+  // ---------- Helpers ----------
+  private normalizePaymentStatus(value: string | PaymentStatus): PaymentStatus {
+    if (typeof value !== 'string') return value;
+    const map: Record<string, PaymentStatus> = {
+      PENDING: PaymentStatus.pending,
+      PROCESSING: PaymentStatus.processing,
+      COMPLETED: PaymentStatus.completed,
+      FAILED: PaymentStatus.failed,
+      REFUNDED: PaymentStatus.refunded,
+      CANCELLED: PaymentStatus.cancelled,
+      pending: PaymentStatus.pending,
+      processing: PaymentStatus.processing,
+      completed: PaymentStatus.completed,
+      failed: PaymentStatus.failed,
+      refunded: PaymentStatus.refunded,
+      cancelled: PaymentStatus.cancelled,
+    };
+    const v = map[value];
+    if (!v) throw new BadRequestException(`status inválido: ${value}`);
+    return v;
+  }
+
+  private normalizePaymentMethodType(value: string | PaymentMethodType): PaymentMethodType {
+    if (typeof value !== 'string') return value;
+    const map: Record<string, PaymentMethodType> = {
+      credit_card: PaymentMethodType.credit_card,
+      debit_card: PaymentMethodType.debit_card,
+      bank_transfer: PaymentMethodType.bank_transfer,
+      pix: PaymentMethodType.pix,
+      wallet: PaymentMethodType.wallet,
+      CREDIT_CARD: PaymentMethodType.credit_card,
+      DEBIT_CARD: PaymentMethodType.debit_card,
+      BANK_TRANSFER: PaymentMethodType.bank_transfer,
+      PIX: PaymentMethodType.pix,
+      WALLET: PaymentMethodType.wallet,
+    };
+    const v = map[value];
+    if (!v) throw new BadRequestException(`paymentMethodType inválido: ${value}`);
+    return v;
   }
 }

@@ -38,6 +38,8 @@ model User {
   articles       Article[]         @relation("ArticleAuthor")
   mediaUploads   Media[]           @relation("MediaUploader")
   paymentMethods PaymentMethod[]
+
+  EventRegistration EventRegistration[]
 }
 
 enum Role {
@@ -135,6 +137,30 @@ model Campaign {
   events        Event[]      @relation("CampaignEvents")
   volunteering  VolunteerOpportunity[]
 }
+
+model EventRegistration {
+  id            String   @id @default(uuid())
+  eventId       String
+  userId        String?
+  guestName     String?
+  guestEmail    String?
+  ticketQuantity Int     @default(1)
+  status        String   @default("CONFIRMED")
+  createdAt     DateTime @default(now())
+
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user          User?    @relation(fields: [userId], references: [id])
+
+  @@index([eventId])
+  @@index([userId])
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
 
 enum CampaignStatus {
   draft
@@ -516,6 +542,8 @@ model Event {
   organization  Organization? @relation(fields: [organizationId], references: [id])
   campaignId    String?
   campaign      Campaign?    @relation("CampaignEvents", fields: [campaignId], references: [id])
+
+  EventRegistration EventRegistration[]
 }
 
 model Media {

@@ -15,6 +15,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 
 @ApiTags('tags')
 @Controller('tags')
@@ -24,7 +25,7 @@ export class TagsController {
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiOperation({ summary: 'Criar uma nova tag (somente admin)' })
   create(@Body() createTagDto: CreateTagDto) {
     return this.tagsService.create(createTagDto);
@@ -45,7 +46,7 @@ export class TagsController {
   @Patch(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiOperation({ summary: 'Atualizar uma tag (somente admin)' })
   update(@Param('id') id: string, @Body() updateTagDto: UpdateTagDto) {
     return this.tagsService.update(id, updateTagDto);
@@ -54,7 +55,7 @@ export class TagsController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiOperation({ summary: 'Remover uma tag (somente admin)' })
   remove(@Param('id') id: string) {
     return this.tagsService.remove(id);

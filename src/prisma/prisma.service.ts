@@ -17,20 +17,20 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await this.$disconnect();
   }
 
-  async cleanDatabase() {
-    if (process.env.NODE_ENV === 'production') {
-      return;
-    }
+  // async cleanDatabase() {
+  //   if (process.env.NODE_ENV === 'production') {
+  //     return;
+  //   }
     
-    // Usado apenas para testes
-    const models = Reflect.ownKeys(this).filter((key) => {
-      return typeof key === 'string' && !key.startsWith('_') && !['$connect', '$disconnect', '$on', '$transaction', '$use'].includes(key as string);
-    });
+  //   // Usado apenas para testes
+  //   const models = Reflect.ownKeys(this).filter((key) => {
+  //     return typeof key === 'string' && !key.startsWith('_') && !['$connect', '$disconnect', '$on', '$transaction', '$use'].includes(key as string);
+  //   });
 
-    return Promise.all(
-      models.map((modelKey) => {
-        return this[modelKey as string].deleteMany();
-      }),
-    );
-  }
+  //   return Promise.all(
+  //     models.map((modelKey) => {
+  //       return this[modelKey as string].deleteMany();
+  //     }),
+  //   );
+  // }
 }

@@ -1,99 +1,97 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+type SearchType = 'campaign' | 'organization' | 'user';
 
 @Injectable()
 export class SearchService {
   constructor(private prisma: PrismaService) {}
 
-  async search(query: string, type?: string, skip = 0, take = 20) {
-    const searchTerm = `%${query}%`;
+  async search(query: string, type?: SearchType, skip = 0, take = 20) {
+    const q = (query ?? '').trim();
 
-    let campaigns = [];
-    let organizations = [];
-    let users = [];
+    // opcional: se query vazia, retorna vazio
+    if (!q) {
+      return {
+        data: { campaigns: [], organizations: [], users: [] },
+        meta: { total: 0, skip: Number(skip), take: Number(take), scope: type ?? 'all' },
+      };
+    }
+
+    let campaigns: any[] = [];
+    let organizations: any[] = [];
+    let users: any[] = [];
     let total = 0;
 
+    // ---- Campaigns ----
     if (!type || type === 'campaign') {
-      const campaignResults = await this.prisma.$transaction([
+      const where: Prisma.CampaignWhereInput = {
+        OR: [
+          { title: { contains: q, mode: 'insensitive' } },
+          { description: { contains: q, mode: 'insensitive' } },
+        ],
+      };
+
+      const [items, count] = await this.prisma.$transaction([
         this.prisma.campaign.findMany({
-          where: {
-            OR: [
-              { title: { contains: query, mode: 'insensitive' } },
-              { description: { contains: query, mode: 'insensitive' } },
-            ],
-          },
+          where,
           include: {
-            organization: {
-              select: {
-                id: true,
-                name: true,
-                logoUrl: true,
-              },
-            },
-            category: true,
-            tags: true,
+            organization: { select: { id: true, name: true, logoUrl: true } },
+            // categorias via tabela pivô CampaignCategory
+            categories: { include: { category: true } },
+            _count: { select: { donations: true, comments: true } },
           },
           skip: type ? Number(skip) : 0,
-          take: type ? Number(take) : 5,
+          take: type ? Number(take) : 5, // se buscar "all", traz top 5 por seção
           orderBy: { createdAt: 'desc' },
         }),
-        this.prisma.campaign.count({
-          where: {
-            OR: [
-              { title: { contains: query, mode: 'insensitive' } },
-              { description: { contains: query, mode: 'insensitive' } },
-            ],
-          },
-        }),
+        this.prisma.campaign.count({ where }),
       ]);
 
-      campaigns = campaignResults[0];
-      total += campaignResults[1];
+      campaigns = items;
+      total += count;
     }
 
+    // ---- Organizations ----
     if (!type || type === 'organization') {
-      const organizationResults = await this.prisma.$transaction([
+      const where: Prisma.OrganizationWhereInput = {
+        OR: [
+          { name: { contains: q, mode: 'insensitive' } },
+          { about: { contains: q, mode: 'insensitive' } }, // <-- seu schema usa "about", não "description"
+        ],
+      };
+
+      const [items, count] = await this.prisma.$transaction([
         this.prisma.organization.findMany({
-          where: {
-            OR: [
-              { name: { contains: query, mode: 'insensitive' } },
-              { description: { contains: query, mode: 'insensitive' } },
-            ],
-          },
+          where,
           include: {
-            _count: {
-              select: {
-                campaigns: true,
-              },
-            },
+            _count: { select: { campaigns: true, members: true } },
           },
           skip: type ? Number(skip) : 0,
           take: type ? Number(take) : 5,
           orderBy: { createdAt: 'desc' },
         }),
-        this.prisma.organization.count({
-          where: {
-            OR: [
-              { name: { contains: query, mode: 'insensitive' } },
-              { description: { contains: query, mode: 'insensitive' } },
-            ],
-          },
-        }),
+        this.prisma.organization.count({ where }),
       ]);
 
-      organizations = organizationResults[0];
-      total += organizationResults[1];
+      organizations = items;
+      total += count;
     }
 
+    // ---- Users ----
     if (!type || type === 'user') {
-      const userResults = await this.prisma.$transaction([
+      const where: Prisma.UserWhereInput = {
+        OR: [
+          { displayName: { contains: q, mode: 'insensitive' } },
+          { bio: { contains: q, mode: 'insensitive' } },
+          { email: { contains: q, mode: 'insensitive' } },
+        ],
+      };
+
+      const [items, count] = await this.prisma.$transaction([
         this.prisma.user.findMany({
-          where: {
-            OR: [
-              { displayName: { contains: query, mode: 'insensitive' } },
-              { bio: { contains: query, mode: 'insensitive' } },
-            ],
-          },
+          where,
           select: {
             id: true,
             displayName: true,
@@ -101,40 +99,26 @@ export class SearchService {
             avatarUrl: true,
             bio: true,
             createdAt: true,
-            _count: {
-              select: {
-                donations: true,
-              },
-            },
+            _count: { select: { donations: true, campaigns: true } },
           },
           skip: type ? Number(skip) : 0,
           take: type ? Number(take) : 5,
           orderBy: { createdAt: 'desc' },
         }),
-        this.prisma.user.count({
-          where: {
-            OR: [
-              { displayName: { contains: query, mode: 'insensitive' } },
-              { bio: { contains: query, mode: 'insensitive' } },
-            ],
-          },
-        }),
+        this.prisma.user.count({ where }),
       ]);
 
-      users = userResults[0];
-      total += userResults[1];
+      users = items;
+      total += count;
     }
 
     return {
-      data: {
-        campaigns,
-        organizations,
-        users,
-      },
+      data: { campaigns, organizations, users },
       meta: {
         total,
         skip: Number(skip),
         take: Number(take),
+        scope: type ?? 'all',
       },
     };
   }

@@ -7,6 +7,7 @@ import { ProcessWalletPaymentDto } from './dto/payment-wallet.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '@prisma/client';
 
 @ApiTags('payments')
 @Controller('payments')
@@ -34,7 +35,7 @@ export class PaymentsController {
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Listar todos os pagamentos (apenas admin)' })
   @ApiQuery({ name: 'donationId', required: false, description: 'Filtrar por doação' })
@@ -58,7 +59,7 @@ export class PaymentsController {
 
   @Get('statistics')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Obter estatísticas de pagamentos (apenas admin)' })
   @ApiResponse({ status: 200, description: 'Estatísticas retornadas com sucesso' })
@@ -84,7 +85,7 @@ export class PaymentsController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualizar um pagamento (apenas admin)' })
   @ApiResponse({ status: 200, description: 'Pagamento atualizado com sucesso' })
@@ -95,7 +96,7 @@ export class PaymentsController {
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Remover um pagamento (apenas admin)' })
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -107,7 +108,7 @@ export class PaymentsController {
 
   @Post(':id/refund')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(Role.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Processar reembolso de um pagamento (apenas admin)' })
   @ApiResponse({ status: 200, description: 'Reembolso processado com sucesso' })

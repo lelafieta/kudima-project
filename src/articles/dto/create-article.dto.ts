@@ -1,66 +1,74 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsOptional, IsArray, IsUUID } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsNotEmpty, IsString, IsOptional, IsArray, IsUUID, IsBoolean } from 'class-validator';
 
 export class CreateArticleDto {
-  @ApiProperty({
-    description: 'Título do artigo',
-    example: 'Como ajudar em situações de crise',
-  })
+  @ApiProperty({ description: 'Título do artigo' })
   @IsString()
   @IsNotEmpty()
   title: string;
 
-  @ApiProperty({
-    description: 'Conteúdo do artigo em formato markdown',
-    example: '# Introdução\n\nNeste artigo, vamos discutir como você pode ajudar...',
-  })
+  @ApiProperty({ description: 'Conteúdo do artigo (Markdown ou HTML)' })
   @IsString()
   @IsNotEmpty()
   content: string;
 
-  @ApiProperty({
-    description: 'Breve resumo do artigo',
-    example: 'Um guia prático sobre como ajudar em situações de crise humanitária',
-  })
-  @IsString()
-  @IsNotEmpty()
-  summary: string;
-
-  @ApiProperty({
-    description: 'URL da imagem de capa do artigo',
-    example: 'https://example.com/images/article-cover.jpg',
-    required: false,
-  })
+  @ApiPropertyOptional({ description: 'Breve resumo do artigo' })
   @IsString()
   @IsOptional()
-  coverImageUrl?: string;
+  summary?: string;
 
-  @ApiProperty({
-    description: 'ID da organização relacionada ao artigo',
-    example: '123e4567-e89b-12d3-a456-426614174000',
-    required: false,
-  })
-  @IsUUID()
+  @ApiPropertyOptional({ description: 'URL da imagem de capa' })
+  @IsString()
   @IsOptional()
-  organizationId?: string;
+  coverUrl?: string; // no schema é coverUrl
 
-  @ApiProperty({
-    description: 'ID da campanha relacionada ao artigo',
-    example: '123e4567-e89b-12d3-a456-426614174000',
-    required: false,
-  })
-  @IsUUID()
-  @IsOptional()
-  campaignId?: string;
-
-  @ApiProperty({
-    description: 'Lista de IDs de tags para categorizar o artigo',
-    example: ['123e4567-e89b-12d3-a456-426614174000', '123e4567-e89b-12d3-a456-426614174001'],
-    required: false,
+  @ApiPropertyOptional({
+    description: 'Lista de IDs de categorias do artigo',
     type: [String],
   })
   @IsArray()
   @IsUUID('4', { each: true })
   @IsOptional()
-  tagIds?: string[];
+  categoryIds?: string[];
+
+  @ApiPropertyOptional({ description: 'Publicar imediatamente?' })
+  @IsBoolean()
+  @IsOptional()
+  published?: boolean;
+}
+
+export class UpdateArticleDto {
+  @ApiPropertyOptional({ description: 'Título do artigo' })
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @ApiPropertyOptional({ description: 'Conteúdo do artigo' })
+  @IsString()
+  @IsOptional()
+  content?: string;
+
+  @ApiPropertyOptional({ description: 'Resumo do artigo' })
+  @IsString()
+  @IsOptional()
+  summary?: string;
+
+  @ApiPropertyOptional({ description: 'URL da imagem de capa' })
+  @IsString()
+  @IsOptional()
+  coverUrl?: string;
+
+  @ApiPropertyOptional({
+    description: 'Lista de IDs de categorias (substitui as atuais)',
+    type: [String],
+  })
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @IsOptional()
+  categoryIds?: string[];
+
+  @ApiPropertyOptional({ description: 'Definir como publicado?' })
+  @IsBoolean()
+  @IsOptional()
+  published?: boolean;
 }

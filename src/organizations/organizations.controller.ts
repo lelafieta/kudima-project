@@ -1,4 +1,18 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Query,
+  HttpCode,
+  HttpStatus,
+  DefaultValuePipe,
+  ParseIntPipe,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { OrganizationsService } from './organizations.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
@@ -7,6 +21,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+
+type CurrentUserType = { id?: string; sub?: string; [k: string]: any };
 
 @ApiTags('organizations')
 @Controller('organizations')
@@ -18,22 +34,23 @@ export class OrganizationsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Criar uma nova organização' })
   @ApiResponse({ status: 201, description: 'Organização criada com sucesso' })
-  create(@Body() createOrganizationDto: CreateOrganizationDto, @CurrentUser() user) {
-    return this.organizationsService.create(createOrganizationDto, user.id);
+  create(@Body() dto: CreateOrganizationDto, @CurrentUser() user: CurrentUserType) {
+    const userId = user?.id ?? user?.sub;
+    return this.organizationsService.create(dto, userId!);
   }
 
   @Get()
   @ApiOperation({ summary: 'Listar todas as organizações' })
   @ApiQuery({ name: 'name', required: false, description: 'Filtrar por nome' })
-  @ApiQuery({ name: 'skip', required: false, description: 'Número de registros para pular (paginação)' })
-  @ApiQuery({ name: 'take', required: false, description: 'Número de registros para retornar (paginação)' })
+  @ApiQuery({ name: 'skip', required: false, description: 'Registros a pular (paginação)', type: Number })
+  @ApiQuery({ name: 'take', required: false, description: 'Registros a retornar (paginação)', type: Number })
   @ApiResponse({ status: 200, description: 'Lista de organizações retornada com sucesso' })
   findAll(
     @Query('name') name?: string,
-    @Query('skip') skip?: number,
-    @Query('take') take?: number,
+    @Query('skip', new DefaultValuePipe(0), ParseIntPipe) skip?: number,
+    @Query('take', new DefaultValuePipe(10), ParseIntPipe) take?: number,
   ) {
-    return this.organizationsService.findAll({ name, skip: Number(skip), take: Number(take) });
+    return this.organizationsService.findAll({ name, skip, take });
   }
 
   @Get('my')
@@ -41,8 +58,9 @@ export class OrganizationsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Listar organizações do usuário autenticado' })
   @ApiResponse({ status: 200, description: 'Lista de organizações do usuário retornada com sucesso' })
-  findUserOrganizations(@CurrentUser() user) {
-    return this.organizationsService.findUserOrganizations(user.id);
+  findUserOrganizations(@CurrentUser() user: CurrentUserType) {
+    const userId = user?.id ?? user?.sub;
+    return this.organizationsService.findUserOrganizations(userId!);
   }
 
   @Get(':id')
@@ -55,57 +73,56 @@ export class OrganizationsController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin') // <- enum do usuário é minúsculo no schema (user, org_admin, editor, moderator, admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualizar uma organização' })
   @ApiResponse({ status: 200, description: 'Organização atualizada com sucesso' })
   @ApiResponse({ status: 404, description: 'Organização não encontrada' })
-  update(@Param('id') id: string, @Body() updateOrganizationDto: UpdateOrganizationDto) {
-    return this.organizationsService.update(id, updateOrganizationDto);
+  update(@Param('id') id: string, @Body() dto: UpdateOrganizationDto) {
+    return this.organizationsService.update(id, dto);
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Remover uma organização' })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiResponse({ status: 204, description: 'Organização removida com sucesso' })
   @ApiResponse({ status: 404, description: 'Organização não encontrada' })
-  remove(@Param('id') id: string) {
-    return this.organizationsService.remove(id);
+  async remove(@Param('id') id: string): Promise<void> {
+    await this.organizationsService.remove(id); // 204 sem body
   }
 
   @Post(':id/members/:userId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Adicionar um membro à organização' })
   @ApiResponse({ status: 201, description: 'Membro adicionado com sucesso' })
-  @ApiResponse({ status: 404, description: 'Organização não encontrada' })
   addMember(
     @Param('id') id: string,
     @Param('userId') userId: string,
-    @Body('role') role: 'ADMIN' | 'MEMBER' = 'MEMBER',
+    @Body('role') role: 'ADMIN' | 'MEMBER' = 'MEMBER', // role do membro da org (string no schema)
   ) {
     return this.organizationsService.addMember(id, userId, role);
   }
 
   @Delete(':id/members/:userId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Remover um membro da organização' })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiResponse({ status: 204, description: 'Membro removido com sucesso' })
   @ApiResponse({ status: 404, description: 'Organização ou membro não encontrado' })
-  removeMember(@Param('id') id: string, @Param('userId') userId: string) {
-    return this.organizationsService.removeMember(id, userId);
+  async removeMember(@Param('id') id: string, @Param('userId') userId: string): Promise<void> {
+    await this.organizationsService.removeMember(id, userId); // 204 sem body
   }
 
   @Patch(':id/members/:userId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualizar o papel de um membro na organização' })
   @ApiResponse({ status: 200, description: 'Papel do membro atualizado com sucesso' })

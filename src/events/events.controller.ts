@@ -8,8 +8,12 @@ import {
   Delete,
   UseGuards,
   Query,
-  Request,
+  Req,
+  DefaultValuePipe,
+  ParseIntPipe,
+  ParseBoolPipe,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
@@ -17,10 +21,16 @@ import { RegisterEventDto } from './dto/register-event.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 
+type AuthReq = Request & { user?: { id?: string; sub?: string; [k: string]: any } };
+
 @ApiTags('events')
 @Controller('events')
 export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
+
+  private getUserId(req: AuthReq) {
+    return req.user?.id ?? req.user?.sub;
+  }
 
   @Post()
   @UseGuards(JwtAuthGuard)
@@ -29,8 +39,9 @@ export class EventsController {
   @ApiResponse({ status: 201, description: 'Evento criado com sucesso' })
   @ApiResponse({ status: 400, description: 'Dados inválidos' })
   @ApiResponse({ status: 403, description: 'Sem permissão para criar evento' })
-  create(@Body() createEventDto: CreateEventDto, @Request() req) {
-    return this.eventsService.create(createEventDto, req.user.id);
+  create(@Body() createEventDto: CreateEventDto, @Req() req: AuthReq) {
+    const userId = this.getUserId(req);
+    return this.eventsService.create(createEventDto, userId!);
   }
 
   @Get()
@@ -42,19 +53,13 @@ export class EventsController {
   @ApiQuery({ name: 'organizationId', required: false, type: String })
   @ApiQuery({ name: 'upcoming', required: false, type: Boolean })
   findAll(
-    @Query('skip') skip?: number,
-    @Query('take') take?: number,
+    @Query('skip', new DefaultValuePipe(0), ParseIntPipe) skip: number,
+    @Query('take', new DefaultValuePipe(20), ParseIntPipe) take: number,
     @Query('campaignId') campaignId?: string,
     @Query('organizationId') organizationId?: string,
-    @Query('upcoming') upcoming?: boolean,
+    @Query('upcoming', new DefaultValuePipe(true), ParseBoolPipe) upcoming?: boolean,
   ) {
-    return this.eventsService.findAll(
-      skip,
-      take,
-      campaignId,
-      organizationId,
-      upcoming === undefined ? true : upcoming === true || upcoming === 'true',
-    );
+    return this.eventsService.findAll(skip, take, campaignId, organizationId, upcoming);
   }
 
   @Get(':id')
@@ -72,8 +77,9 @@ export class EventsController {
   @ApiResponse({ status: 200, description: 'Evento atualizado com sucesso' })
   @ApiResponse({ status: 403, description: 'Sem permissão para atualizar evento' })
   @ApiResponse({ status: 404, description: 'Evento não encontrado' })
-  update(@Param('id') id: string, @Body() updateEventDto: UpdateEventDto, @Request() req) {
-    return this.eventsService.update(id, updateEventDto, req.user.id);
+  update(@Param('id') id: string, @Body() updateEventDto: UpdateEventDto, @Req() req: AuthReq) {
+    const userId = this.getUserId(req);
+    return this.eventsService.update(id, updateEventDto, userId!);
   }
 
   @Delete(':id')
@@ -83,8 +89,9 @@ export class EventsController {
   @ApiResponse({ status: 200, description: 'Evento removido com sucesso' })
   @ApiResponse({ status: 403, description: 'Sem permissão para remover evento' })
   @ApiResponse({ status: 404, description: 'Evento não encontrado' })
-  remove(@Param('id') id: string, @Request() req) {
-    return this.eventsService.remove(id, req.user.id);
+  remove(@Param('id') id: string, @Req() req: AuthReq) {
+    const userId = this.getUserId(req);
+    return this.eventsService.remove(id, userId!);
   }
 
   @Post(':id/register')
@@ -96,11 +103,10 @@ export class EventsController {
   register(
     @Param('id') id: string,
     @Body() registerEventDto: RegisterEventDto,
-    @Request() req,
+    @Req() req: AuthReq,
   ) {
-    // Verificar se o usuário está autenticado
-    const userId = req.user?.id;
-    return this.eventsService.register(id, registerEventDto, userId);
+    const userId = this.getUserId(req); // pode ser undefined (guest)
+    return this.eventsService.register();
   }
 
   @Delete('registrations/:id')
@@ -110,8 +116,9 @@ export class EventsController {
   @ApiResponse({ status: 200, description: 'Registro cancelado com sucesso' })
   @ApiResponse({ status: 403, description: 'Sem permissão para cancelar registro' })
   @ApiResponse({ status: 404, description: 'Registro não encontrado' })
-  cancelRegistration(@Param('id') id: string, @Request() req) {
-    return this.eventsService.cancelRegistration(id, req.user.id);
+  cancelRegistration(@Param('id') id: string, @Req() req: AuthReq) {
+    const userId = this.getUserId(req);
+    return this.eventsService.cancelRegistration();
   }
 
   @Get('user/registrations')
@@ -119,8 +126,9 @@ export class EventsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Listar registros do usuário em eventos' })
   @ApiResponse({ status: 200, description: 'Lista de registros retornada com sucesso' })
-  getUserRegistrations(@Request() req) {
-    return this.eventsService.getUserRegistrations(req.user.id);
+  getUserRegistrations(@Req() req: AuthReq) {
+    const userId = this.getUserId(req);
+    return this.eventsService.getUserRegistrations();
   }
 
   @Get(':id/registrations')
@@ -130,7 +138,8 @@ export class EventsController {
   @ApiResponse({ status: 200, description: 'Lista de registros retornada com sucesso' })
   @ApiResponse({ status: 403, description: 'Sem permissão para visualizar registros' })
   @ApiResponse({ status: 404, description: 'Evento não encontrado' })
-  getEventRegistrations(@Param('id') id: string, @Request() req) {
-    return this.eventsService.getEventRegistrations(id, req.user.id);
+  getEventRegistrations(@Param('id') id: string, @Req() req: AuthReq) {
+    const userId = this.getUserId(req);
+    return this.eventsService.getEventRegistrations();
   }
 }

@@ -1,79 +1,84 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
-import { RegisterEventDto } from './dto/register-event.dto';
 
 @Injectable()
 export class EventsService {
   constructor(private prisma: PrismaService) {}
 
   async create(createEventDto: CreateEventDto, userId: string) {
-    // Verificar se o usuário tem permissão para criar eventos para a campanha ou organização
+    // Se veio campaignId, valida permissão por organização OU por criador da campanha
     if (createEventDto.campaignId) {
       const campaign = await this.prisma.campaign.findUnique({
         where: { id: createEventDto.campaignId },
-        include: {
-          organization: {
-            include: {
-              members: true,
-            },
-          },
+        select: {
+          id: true,
+          creatorId: true,
+          organization: { include: { members: true } },
         },
       });
-
       if (!campaign) {
         throw new NotFoundException(`Campanha com ID ${createEventDto.campaignId} não encontrada`);
       }
 
-      const isOrganizationMember = campaign.organization.members.some(
-        (member) => member.userId === userId,
-      );
-
-      if (!isOrganizationMember) {
+      const isCreator = campaign.creatorId === userId;
+      const isOrgMember = !!campaign.organization?.members?.some(m => m.userId === userId);
+      if (!isCreator && !isOrgMember) {
         throw new ForbiddenException('Você não tem permissão para criar eventos para esta campanha');
       }
     } else if (createEventDto.organizationId) {
       const organization = await this.prisma.organization.findUnique({
         where: { id: createEventDto.organizationId },
-        include: {
-          members: true,
-        },
+        include: { members: true },
       });
-
       if (!organization) {
-        throw new NotFoundException(
-          `Organização com ID ${createEventDto.organizationId} não encontrada`,
-        );
+        throw new NotFoundException(`Organização com ID ${createEventDto.organizationId} não encontrada`);
       }
-
-      const isOrganizationMember = organization.members.some((member) => member.userId === userId);
-
-      if (!isOrganizationMember) {
-        throw new ForbiddenException(
-          'Você não tem permissão para criar eventos para esta organização',
-        );
+      const isOrgMember = organization.members.some(m => m.userId === userId);
+      if (!isOrgMember) {
+        throw new ForbiddenException('Você não tem permissão para criar eventos para esta organização');
       }
     } else {
       throw new ForbiddenException('É necessário especificar uma campanha ou organização');
     }
 
+    // Normalizações de campos (de acordo com o schema Event)
+    const {
+      title,
+      description,
+      location,
+      startDate,
+      endDate,
+      // campos opcionais do seu DTO que mapeiam para o schema
+      isOnline,
+      onlineLink,
+      coverImageUrl,
+      campaignId,
+      organizationId,
+    } = createEventDto as any;
+
+    if (new Date(startDate) > new Date(endDate)) {
+      throw new BadRequestException('startDate não pode ser maior que endDate');
+    }
+
     return this.prisma.event.create({
       data: {
-        title: createEventDto.title,
-        description: createEventDto.description,
-        location: createEventDto.location,
-        startDate: new Date(createEventDto.startDate),
-        endDate: new Date(createEventDto.endDate),
-        capacity: createEventDto.capacity,
-        coverImageUrl: createEventDto.coverImageUrl,
-        isOnline: createEventDto.isOnline || false,
-        onlineLink: createEventDto.onlineLink,
-        isFree: createEventDto.isFree || true,
-        ticketPrice: createEventDto.ticketPrice,
-        campaignId: createEventDto.campaignId,
-        organizationId: createEventDto.organizationId,
-        createdBy: userId,
+        title,
+        description,
+        location: location ?? null,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        online: isOnline ?? false,          // schema: online
+        onlineUrl: onlineLink ?? null,      // schema: onlineUrl
+        coverUrl: coverImageUrl ?? null,    // schema: coverUrl
+        campaignId: campaignId ?? null,
+        organizationId: organizationId ?? null,
+        // NÃO existe createdBy no schema
+      },
+      include: {
+        campaign: { select: { id: true, title: true } },
+        organization: { select: { id: true, name: true, logoUrl: true } },
       },
     });
   }
@@ -82,13 +87,7 @@ export class EventsService {
     const where = {
       ...(campaignId ? { campaignId } : {}),
       ...(organizationId ? { organizationId } : {}),
-      ...(upcoming
-        ? {
-            startDate: {
-              gte: new Date(),
-            },
-          }
-        : {}),
+      ...(upcoming ? { startDate: { gte: new Date() } } : {}),
     };
 
     const [events, total] = await Promise.all([
@@ -98,24 +97,8 @@ export class EventsService {
         take: Number(take),
         orderBy: { startDate: upcoming ? 'asc' : 'desc' },
         include: {
-          campaign: {
-            select: {
-              id: true,
-              title: true,
-            },
-          },
-          organization: {
-            select: {
-              id: true,
-              name: true,
-              logoUrl: true,
-            },
-          },
-          _count: {
-            select: {
-              registrations: true,
-            },
-          },
+          campaign: { select: { id: true, title: true } },
+          organization: { select: { id: true, name: true, logoUrl: true } },
         },
       }),
       this.prisma.event.count({ where }),
@@ -123,11 +106,7 @@ export class EventsService {
 
     return {
       data: events,
-      meta: {
-        total,
-        skip: Number(skip),
-        take: Number(take),
-      },
+      meta: { total, skip: Number(skip), take: Number(take) },
     };
   }
 
@@ -135,309 +114,90 @@ export class EventsService {
     const event = await this.prisma.event.findUnique({
       where: { id },
       include: {
-        campaign: {
-          select: {
-            id: true,
-            title: true,
-          },
-        },
-        organization: {
-          select: {
-            id: true,
-            name: true,
-            logoUrl: true,
-          },
-        },
-        _count: {
-          select: {
-            registrations: true,
-          },
-        },
+        campaign: { select: { id: true, title: true, creatorId: true, organizationId: true } },
+        organization: { select: { id: true, name: true, logoUrl: true } },
       },
     });
-
-    if (!event) {
-      throw new NotFoundException(`Evento com ID ${id} não encontrado`);
-    }
-
+    if (!event) throw new NotFoundException(`Evento com ID ${id} não encontrado`);
     return event;
   }
 
   async update(id: string, updateEventDto: UpdateEventDto, userId: string) {
-    // Verificar se o evento existe
+    // Carrega para validar permissão
     const event = await this.prisma.event.findUnique({
       where: { id },
       include: {
-        campaign: {
-          include: {
-            organization: {
-              include: {
-                members: true,
-              },
-            },
-          },
-        },
-        organization: {
-          include: {
-            members: true,
-          },
-        },
+        campaign: { select: { creatorId: true, organization: { include: { members: true } } } },
+        organization: { include: { members: true } },
       },
     });
+    if (!event) throw new NotFoundException(`Evento com ID ${id} não encontrado`);
 
-    if (!event) {
-      throw new NotFoundException(`Evento com ID ${id} não encontrado`);
-    }
-
-    // Verificar se o usuário tem permissão para atualizar o evento
     let hasPermission = false;
-
     if (event.campaign) {
-      hasPermission = event.campaign.organization.members.some((member) => member.userId === userId);
+      const isCreator = event.campaign.creatorId === userId;
+      const isOrgMember = !!event.campaign.organization?.members?.some(m => m.userId === userId);
+      hasPermission = isCreator || isOrgMember;
     } else if (event.organization) {
-      hasPermission = event.organization.members.some((member) => member.userId === userId);
+      hasPermission = event.organization.members.some(m => m.userId === userId);
+    }
+    if (!hasPermission) throw new ForbiddenException('Você não tem permissão para atualizar este evento');
+
+    // Mapear apenas campos existentes no schema
+    const data: any = {};
+    if (updateEventDto.title !== undefined) data.title = updateEventDto.title;
+    if (updateEventDto.description !== undefined) data.description = updateEventDto.description;
+    if (updateEventDto.location !== undefined) data.location = updateEventDto.location;
+    if (updateEventDto.startDate !== undefined) data.startDate = new Date(updateEventDto.startDate);
+    if (updateEventDto.endDate !== undefined) data.endDate = new Date(updateEventDto.endDate);
+    if ((updateEventDto as any).isOnline !== undefined) data.online = (updateEventDto as any).isOnline;
+    if ((updateEventDto as any).onlineLink !== undefined) data.onlineUrl = (updateEventDto as any).onlineLink;
+    if ((updateEventDto as any).coverImageUrl !== undefined) data.coverUrl = (updateEventDto as any).coverImageUrl;
+    if ((updateEventDto as any).campaignId !== undefined) data.campaignId = (updateEventDto as any).campaignId ?? null;
+    if ((updateEventDto as any).organizationId !== undefined) data.organizationId = (updateEventDto as any).organizationId ?? null;
+
+    if (data.startDate && data.endDate && data.startDate > data.endDate) {
+      throw new BadRequestException('startDate não pode ser maior que endDate');
     }
 
-    if (!hasPermission) {
-      throw new ForbiddenException('Você não tem permissão para atualizar este evento');
-    }
-
-    // Converter datas se fornecidas
-    const data = { ...updateEventDto };
-    if (data.startDate) {
-      data.startDate = new Date(data.startDate);
-    }
-    if (data.endDate) {
-      data.endDate = new Date(data.endDate);
-    }
-
-    return this.prisma.event.update({
-      where: { id },
-      data,
-    });
+    return this.prisma.event.update({ where: { id }, data });
   }
 
   async remove(id: string, userId: string) {
-    // Verificar se o evento existe
     const event = await this.prisma.event.findUnique({
       where: { id },
       include: {
-        campaign: {
-          include: {
-            organization: {
-              include: {
-                members: true,
-              },
-            },
-          },
-        },
-        organization: {
-          include: {
-            members: true,
-          },
-        },
+        campaign: { select: { creatorId: true, organization: { include: { members: true } } } },
+        organization: { include: { members: true } },
       },
     });
+    if (!event) throw new NotFoundException(`Evento com ID ${id} não encontrado`);
 
-    if (!event) {
-      throw new NotFoundException(`Evento com ID ${id} não encontrado`);
-    }
-
-    // Verificar se o usuário tem permissão para remover o evento
     let hasPermission = false;
-
     if (event.campaign) {
-      hasPermission = event.campaign.organization.members.some((member) => member.userId === userId);
+      const isCreator = event.campaign.creatorId === userId;
+      const isOrgMember = !!event.campaign.organization?.members?.some(m => m.userId === userId);
+      hasPermission = isCreator || isOrgMember;
     } else if (event.organization) {
-      hasPermission = event.organization.members.some((member) => member.userId === userId);
+      hasPermission = event.organization.members.some(m => m.userId === userId);
     }
+    if (!hasPermission) throw new ForbiddenException('Você não tem permissão para remover este evento');
 
-    if (!hasPermission) {
-      throw new ForbiddenException('Você não tem permissão para remover este evento');
-    }
-
-    await this.prisma.event.delete({
-      where: { id },
-    });
-
+    await this.prisma.event.delete({ where: { id } });
     return { success: true };
   }
 
-  async register(id: string, registerEventDto: RegisterEventDto, userId?: string) {
-    // Verificar se o evento existe
-    const event = await this.prisma.event.findUnique({
-      where: { id },
-      include: {
-        _count: {
-          select: {
-            registrations: true,
-          },
-        },
-      },
-    });
-
-    if (!event) {
-      throw new NotFoundException(`Evento com ID ${id} não encontrado`);
-    }
-
-    // Verificar se o evento já atingiu a capacidade máxima
-    if (
-      event.capacity &&
-      event._count.registrations + registerEventDto.ticketQuantity > event.capacity
-    ) {
-      throw new ForbiddenException(
-        'Este evento já atingiu a capacidade máxima ou não há vagas suficientes',
-      );
-    }
-
-    // Verificar se o usuário já está registrado (se for um usuário autenticado)
-    if (userId) {
-      const existingRegistration = await this.prisma.eventRegistration.findFirst({
-        where: {
-          eventId: id,
-          userId,
-        },
-      });
-
-      if (existingRegistration) {
-        throw new ForbiddenException('Você já está registrado neste evento');
-      }
-    }
-
-    // Criar o registro
-    return this.prisma.eventRegistration.create({
-      data: {
-        eventId: id,
-        userId,
-        guestName: registerEventDto.guestName,
-        guestEmail: registerEventDto.guestEmail,
-        ticketQuantity: registerEventDto.ticketQuantity,
-        comments: registerEventDto.comments,
-        status: 'CONFIRMED',
-      },
-      include: {
-        event: true,
-        user: userId
-          ? {
-              select: {
-                id: true,
-                displayName: true,
-                email: true,
-              },
-            }
-          : false,
-      },
-    });
+  // ---- Inscrições (não existem no seu schema atual) ----
+  async register() {
+    throw new BadRequestException('Inscrições de evento não estão disponíveis: adicione um modelo EventRegistration no Prisma para usar esta funcionalidade.');
   }
-
-  async cancelRegistration(registrationId: string, userId: string) {
-    // Verificar se o registro existe
-    const registration = await this.prisma.eventRegistration.findUnique({
-      where: { id: registrationId },
-    });
-
-    if (!registration) {
-      throw new NotFoundException(`Registro com ID ${registrationId} não encontrado`);
-    }
-
-    // Verificar se o usuário é o dono do registro
-    if (registration.userId !== userId) {
-      throw new ForbiddenException('Você não tem permissão para cancelar este registro');
-    }
-
-    await this.prisma.eventRegistration.delete({
-      where: { id: registrationId },
-    });
-
-    return { success: true };
+  async cancelRegistration() {
+    throw new BadRequestException('Inscrições de evento não estão disponíveis: adicione um modelo EventRegistration no Prisma para usar esta funcionalidade.');
   }
-
-  async getUserRegistrations(userId: string) {
-    return this.prisma.eventRegistration.findMany({
-      where: {
-        userId,
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-      include: {
-        event: {
-          include: {
-            campaign: {
-              select: {
-                id: true,
-                title: true,
-              },
-            },
-            organization: {
-              select: {
-                id: true,
-                name: true,
-                logoUrl: true,
-              },
-            },
-          },
-        },
-      },
-    });
+  async getUserRegistrations() {
+    throw new BadRequestException('Inscrições de evento não estão disponíveis: adicione um modelo EventRegistration no Prisma para usar esta funcionalidade.');
   }
-
-  async getEventRegistrations(eventId: string, userId: string) {
-    // Verificar se o evento existe
-    const event = await this.prisma.event.findUnique({
-      where: { id: eventId },
-      include: {
-        campaign: {
-          include: {
-            organization: {
-              include: {
-                members: true,
-              },
-            },
-          },
-        },
-        organization: {
-          include: {
-            members: true,
-          },
-        },
-      },
-    });
-
-    if (!event) {
-      throw new NotFoundException(`Evento com ID ${eventId} não encontrado`);
-    }
-
-    // Verificar se o usuário tem permissão para visualizar os registros
-    let hasPermission = false;
-
-    if (event.campaign) {
-      hasPermission = event.campaign.organization.members.some((member) => member.userId === userId);
-    } else if (event.organization) {
-      hasPermission = event.organization.members.some((member) => member.userId === userId);
-    }
-
-    if (!hasPermission) {
-      throw new ForbiddenException('Você não tem permissão para visualizar os registros deste evento');
-    }
-
-    return this.prisma.eventRegistration.findMany({
-      where: {
-        eventId,
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            displayName: true,
-            email: true,
-            avatarUrl: true,
-          },
-        },
-      },
-    });
+  async getEventRegistrations() {
+    throw new BadRequestException('Inscrições de evento não estão disponíveis: adicione um modelo EventRegistration no Prisma para usar esta funcionalidade.');
   }
 }

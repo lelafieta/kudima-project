@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUpdateDto } from './dto/create-update.dto';
 import { UpdateUpdateDto } from './dto/update-update.dto';
@@ -8,14 +8,12 @@ export class UpdatesService {
   constructor(private prisma: PrismaService) {}
 
   async create(createUpdateDto: CreateUpdateDto, userId: string) {
-    // Verificar se o usuário é dono da campanha ou membro da organização
+    // Busca a campanha com dados necessários para autorização
     const campaign = await this.prisma.campaign.findUnique({
       where: { id: createUpdateDto.campaignId },
       include: {
         organization: {
-          include: {
-            members: true,
-          },
+          include: { members: true },
         },
       },
     });
@@ -24,12 +22,14 @@ export class UpdatesService {
       throw new NotFoundException(`Campanha com ID ${createUpdateDto.campaignId} não encontrada`);
     }
 
-    const isOrganizationMember = campaign.organization.members.some(
-      (member) => member.userId === userId,
-    );
+    // Pode criar se for o criador da campanha ou membro da org (quando houver org)
+    const isCreator = campaign.creatorId === userId;
+    const isOrgMember = campaign.organization
+      ? campaign.organization.members.some((m) => m.userId === userId)
+      : false;
 
-    if (!isOrganizationMember) {
-      throw new NotFoundException(`Você não tem permissão para criar atualizações nesta campanha`);
+    if (!isCreator && !isOrgMember) {
+      throw new ForbiddenException('Você não tem permissão para criar atualizações nesta campanha');
     }
 
     return this.prisma.update.create({
@@ -37,17 +37,6 @@ export class UpdatesService {
         title: createUpdateDto.title,
         content: createUpdateDto.content,
         campaignId: createUpdateDto.campaignId,
-        userId,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            displayName: true,
-            email: true,
-            avatarUrl: true,
-          },
-        },
       },
     });
   }
@@ -59,16 +48,6 @@ export class UpdatesService {
         skip: Number(skip),
         take: Number(take),
         orderBy: { createdAt: 'desc' },
-        include: {
-          user: {
-            select: {
-              id: true,
-              displayName: true,
-              email: true,
-              avatarUrl: true,
-            },
-          },
-        },
       }),
       this.prisma.update.count({ where: { campaignId } }),
     ]);
@@ -87,12 +66,12 @@ export class UpdatesService {
     const update = await this.prisma.update.findUnique({
       where: { id },
       include: {
-        user: {
+        campaign: {
           select: {
             id: true,
-            displayName: true,
-            email: true,
-            avatarUrl: true,
+            title: true,
+            creatorId: true,
+            organizationId: true,
           },
         },
       },
@@ -106,33 +85,29 @@ export class UpdatesService {
   }
 
   async update(id: string, updateUpdateDto: UpdateUpdateDto, userId: string) {
-    // Verificar se a atualização existe
-    const update = await this.prisma.update.findUnique({
+    // Carrega a atualização com a campanha e seus membros (se houver org)
+    const existing = await this.prisma.update.findUnique({
       where: { id },
       include: {
         campaign: {
           include: {
-            organization: {
-              include: {
-                members: true,
-              },
-            },
+            organization: { include: { members: true } },
           },
         },
       },
     });
 
-    if (!update) {
+    if (!existing) {
       throw new NotFoundException(`Atualização com ID ${id} não encontrada`);
     }
 
-    // Verificar se o usuário é dono da atualização ou membro da organização
-    const isOrganizationMember = update.campaign.organization.members.some(
-      (member) => member.userId === userId,
-    );
+    const isCreator = existing.campaign.creatorId === userId;
+    const isOrgMember = existing.campaign.organization
+      ? existing.campaign.organization.members.some((m) => m.userId === userId)
+      : false;
 
-    if (update.userId !== userId && !isOrganizationMember) {
-      throw new NotFoundException(`Você não tem permissão para editar esta atualização`);
+    if (!isCreator && !isOrgMember) {
+      throw new ForbiddenException('Você não tem permissão para editar esta atualização');
     }
 
     return this.prisma.update.update({
@@ -141,53 +116,36 @@ export class UpdatesService {
         title: updateUpdateDto.title,
         content: updateUpdateDto.content,
       },
-      include: {
-        user: {
-          select: {
-            id: true,
-            displayName: true,
-            email: true,
-            avatarUrl: true,
-          },
-        },
-      },
     });
   }
 
   async remove(id: string, userId: string) {
-    // Verificar se a atualização existe
-    const update = await this.prisma.update.findUnique({
+    // Carrega a atualização com a campanha e seus membros (se houver org)
+    const existing = await this.prisma.update.findUnique({
       where: { id },
       include: {
         campaign: {
           include: {
-            organization: {
-              include: {
-                members: true,
-              },
-            },
+            organization: { include: { members: true } },
           },
         },
       },
     });
 
-    if (!update) {
+    if (!existing) {
       throw new NotFoundException(`Atualização com ID ${id} não encontrada`);
     }
 
-    // Verificar se o usuário é dono da atualização ou membro da organização
-    const isOrganizationMember = update.campaign.organization.members.some(
-      (member) => member.userId === userId,
-    );
+    const isCreator = existing.campaign.creatorId === userId;
+    const isOrgMember = existing.campaign.organization
+      ? existing.campaign.organization.members.some((m) => m.userId === userId)
+      : false;
 
-    if (update.userId !== userId && !isOrganizationMember) {
-      throw new NotFoundException(`Você não tem permissão para remover esta atualização`);
+    if (!isCreator && !isOrgMember) {
+      throw new ForbiddenException('Você não tem permissão para remover esta atualização');
     }
 
-    await this.prisma.update.delete({
-      where: { id },
-    });
-
+    await this.prisma.update.delete({ where: { id } });
     return { success: true };
   }
 }

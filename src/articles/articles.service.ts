@@ -1,72 +1,88 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
+import { CreateArticleDto } from './dto/create-article.dto';
 
 @Injectable()
 export class ArticlesService {
   constructor(private prisma: PrismaService) {}
 
+  // ---------- utils ----------
+  private slugify(input: string) {
+    return input
+      .toLowerCase()
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)+/g, '');
+  }
+
+  private async ensureUniqueSlug(base: string) {
+    let slug = this.slugify(base);
+    let i = 1;
+    while (true) {
+      const exists = await this.prisma.article.findUnique({ where: { slug } });
+      if (!exists) return slug;
+      slug = `${this.slugify(base)}-${i++}`;
+    }
+  }
+
+  // ---------- create ----------
   async create(createArticleDto: CreateArticleDto, userId: string) {
-    // Verificar permissões se o artigo estiver associado a uma organização ou campanha
-    if (createArticleDto.organizationId) {
-      await this.checkOrganizationPermission(createArticleDto.organizationId, userId);
-    }
+    const slug = await this.ensureUniqueSlug(createArticleDto.title);
 
-    if (createArticleDto.campaignId) {
-      await this.checkCampaignPermission(createArticleDto.campaignId, userId);
-    }
-
-    // Criar o artigo
     const article = await this.prisma.article.create({
       data: {
         title: createArticleDto.title,
+        slug,
         content: createArticleDto.content,
         summary: createArticleDto.summary,
-        coverImageUrl: createArticleDto.coverImageUrl,
-        organizationId: createArticleDto.organizationId,
-        campaignId: createArticleDto.campaignId,
+        coverUrl: createArticleDto.coverUrl, // no schema é coverUrl
+        published: !!createArticleDto.published,
+        publishedAt: createArticleDto.published ? new Date() : null,
         authorId: userId,
-        // Conectar tags se fornecidas
-        tags: createArticleDto.tagIds
+        // categorias via pivô ArticleCategory
+        ...(createArticleDto.categoryIds?.length
           ? {
-              connect: createArticleDto.tagIds.map((id) => ({ id })),
+              categories: {
+                create: createArticleDto.categoryIds.map((id) => ({
+                  category: { connect: { id } },
+                })),
+              },
             }
-          : undefined,
+          : {}),
       },
       include: {
-        author: {
-          select: {
-            id: true,
-            displayName: true,
-            avatarUrl: true,
-          },
-        },
-        organization: {
-          select: {
-            id: true,
-            name: true,
-            logoUrl: true,
-          },
-        },
-        campaign: {
-          select: {
-            id: true,
-            title: true,
-          },
-        },
-        tags: true,
+        author: { select: { id: true, displayName: true, avatarUrl: true } },
+        categories: { include: { category: true } },
+        media: true,
       },
     });
 
     return article;
   }
 
-  async findAll(skip = 0, take = 20, organizationId?: string, campaignId?: string, tagId?: string) {
-    const where = {
-      ...(organizationId ? { organizationId } : {}),
-      ...(campaignId ? { campaignId } : {}),
-      ...(tagId ? { tags: { some: { id: tagId } } } : {}),
+  // ---------- list ----------
+  async findAll(
+    skip = 0,
+    take = 20,
+    search?: string,
+    categoryId?: string,
+    published?: boolean
+  ) {
+    const where: any = {
+      ...(search
+        ? {
+            OR: [
+              { title: { contains: search, mode: 'insensitive' } },
+              { summary: { contains: search, mode: 'insensitive' } },
+              { content: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+      ...(typeof published === 'boolean' ? { published } : {}),
+      ...(categoryId ? { categories: { some: { categoryId } } } : {}),
     };
 
     const [articles, total] = await Promise.all([
@@ -76,32 +92,9 @@ export class ArticlesService {
         take: Number(take),
         orderBy: { createdAt: 'desc' },
         include: {
-          author: {
-            select: {
-              id: true,
-              displayName: true,
-              avatarUrl: true,
-            },
-          },
-          organization: {
-            select: {
-              id: true,
-              name: true,
-              logoUrl: true,
-            },
-          },
-          campaign: {
-            select: {
-              id: true,
-              title: true,
-            },
-          },
-          tags: true,
-          _count: {
-            select: {
-              comments: true,
-            },
-          },
+          author: { select: { id: true, displayName: true, avatarUrl: true } },
+          categories: { include: { category: true } },
+          media: true,
         },
       }),
       this.prisma.article.count({ where }),
@@ -109,263 +102,114 @@ export class ArticlesService {
 
     return {
       data: articles,
-      meta: {
-        total,
-        skip: Number(skip),
-        take: Number(take),
-      },
+      meta: { total, skip: Number(skip), take: Number(take) },
     };
   }
 
+  // ---------- get one ----------
   async findOne(id: string) {
     const article = await this.prisma.article.findUnique({
       where: { id },
       include: {
-        author: {
-          select: {
-            id: true,
-            displayName: true,
-            avatarUrl: true,
-          },
-        },
-        organization: {
-          select: {
-            id: true,
-            name: true,
-            logoUrl: true,
-          },
-        },
-        campaign: {
-          select: {
-            id: true,
-            title: true,
-          },
-        },
-        tags: true,
-        comments: {
-          include: {
-            author: {
-              select: {
-                id: true,
-                displayName: true,
-                avatarUrl: true,
-              },
-            },
-          },
-          orderBy: {
-            createdAt: 'asc',
-          },
-        },
+        author: { select: { id: true, displayName: true, avatarUrl: true } },
+        categories: { include: { category: true } },
+        media: true,
       },
     });
 
     if (!article) {
       throw new NotFoundException(`Artigo com ID ${id} não encontrado`);
     }
-
-    // Incrementar contador de visualizações
-    await this.prisma.article.update({
-      where: { id },
-      data: {
-        viewCount: { increment: 1 },
-      },
-    });
 
     return article;
   }
 
+  // ---------- update ----------
   async update(id: string, updateArticleDto: UpdateArticleDto, userId: string) {
-    // Verificar se o artigo existe
     const article = await this.prisma.article.findUnique({
       where: { id },
-      include: {
-        organization: {
-          include: {
-            members: true,
-          },
-        },
-        campaign: {
-          include: {
-            organization: {
-              include: {
-                members: true,
-              },
-            },
-          },
-        },
-      },
+      select: { id: true, authorId: true },
     });
 
-    if (!article) {
-      throw new NotFoundException(`Artigo com ID ${id} não encontrado`);
-    }
-
-    // Verificar se o usuário é o autor ou tem permissão para editar
-    const isAuthor = article.authorId === userId;
-    let hasOrgPermission = false;
-
-    if (article.organization) {
-      hasOrgPermission = article.organization.members.some((member) => member.userId === userId);
-    } else if (article.campaign?.organization) {
-      hasOrgPermission = article.campaign.organization.members.some(
-        (member) => member.userId === userId,
-      );
-    }
-
-    if (!isAuthor && !hasOrgPermission) {
+    if (!article) throw new NotFoundException(`Artigo com ID ${id} não encontrado`);
+    if (article.authorId !== userId) {
       throw new ForbiddenException('Você não tem permissão para editar este artigo');
     }
 
-    // Verificar permissões se estiver alterando a organização ou campanha
-    if (updateArticleDto.organizationId && updateArticleDto.organizationId !== article.organizationId) {
-      await this.checkOrganizationPermission(updateArticleDto.organizationId, userId);
+    const data: any = {
+      content: updateArticleDto.content,
+      summary: updateArticleDto.summary,
+      coverUrl: updateArticleDto.coverUrl,
+    };
+
+    if (typeof updateArticleDto.published === 'boolean') {
+      data.published = updateArticleDto.published;
+      data.publishedAt = updateArticleDto.published ? new Date() : null;
     }
 
-    if (updateArticleDto.campaignId && updateArticleDto.campaignId !== article.campaignId) {
-      await this.checkCampaignPermission(updateArticleDto.campaignId, userId);
+    if (updateArticleDto.title) {
+      data.title = updateArticleDto.title;
+      data.slug = await this.ensureUniqueSlug(updateArticleDto.title);
     }
 
-    // Preparar dados para atualização
-    const updateData: any = { ...updateArticleDto };
+    if (updateArticleDto.categoryIds) {
+      // atualizar categorias (pivô explícito) dentro de transação
+      const updated = await this.prisma.$transaction(async (tx) => {
+        await tx.article.update({ where: { id }, data });
 
-    // Remover tagIds do objeto de atualização direta
-    if (updateArticleDto.tagIds) {
-      delete updateData.tagIds;
+        await tx.articleCategory.deleteMany({ where: { articleId: id } });
+
+        if (updateArticleDto.categoryIds) {
+          await tx.article.update({
+            where: { id },
+            data: {
+              categories: {
+                create: updateArticleDto.categoryIds.map((catId) => ({
+                  category: { connect: { id: catId } },
+                })),
+              },
+            },
+          });
+        }
+
+        return tx.article.findUnique({
+          where: { id },
+          include: {
+            author: { select: { id: true, displayName: true, avatarUrl: true } },
+            categories: { include: { category: true } },
+            media: true,
+          },
+        });
+      });
+
+      return updated!;
     }
 
-    // Atualizar o artigo
+    // sem mudança de categorias
     return this.prisma.article.update({
       where: { id },
-      data: {
-        ...updateData,
-        // Atualizar tags se fornecidas
-        tags: updateArticleDto.tagIds
-          ? {
-              set: [], // Remover todas as tags existentes
-              connect: updateArticleDto.tagIds.map((id) => ({ id })), // Conectar novas tags
-            }
-          : undefined,
-      },
+      data,
       include: {
-        author: {
-          select: {
-            id: true,
-            displayName: true,
-            avatarUrl: true,
-          },
-        },
-        organization: {
-          select: {
-            id: true,
-            name: true,
-            logoUrl: true,
-          },
-        },
-        campaign: {
-          select: {
-            id: true,
-            title: true,
-          },
-        },
-        tags: true,
+        author: { select: { id: true, displayName: true, avatarUrl: true } },
+        categories: { include: { category: true } },
+        media: true,
       },
     });
   }
 
+  // ---------- delete ----------
   async remove(id: string, userId: string) {
-    // Verificar se o artigo existe
     const article = await this.prisma.article.findUnique({
       where: { id },
-      include: {
-        organization: {
-          include: {
-            members: true,
-          },
-        },
-        campaign: {
-          include: {
-            organization: {
-              include: {
-                members: true,
-              },
-            },
-          },
-        },
-      },
+      select: { id: true, authorId: true },
     });
 
-    if (!article) {
-      throw new NotFoundException(`Artigo com ID ${id} não encontrado`);
-    }
-
-    // Verificar se o usuário é o autor ou tem permissão para remover
-    const isAuthor = article.authorId === userId;
-    let hasOrgPermission = false;
-
-    if (article.organization) {
-      hasOrgPermission = article.organization.members.some((member) => member.userId === userId);
-    } else if (article.campaign?.organization) {
-      hasOrgPermission = article.campaign.organization.members.some(
-        (member) => member.userId === userId,
-      );
-    }
-
-    if (!isAuthor && !hasOrgPermission) {
+    if (!article) throw new NotFoundException(`Artigo com ID ${id} não encontrado`);
+    if (article.authorId !== userId) {
       throw new ForbiddenException('Você não tem permissão para remover este artigo');
     }
 
-    // Remover o artigo
-    await this.prisma.article.delete({
-      where: { id },
-    });
-
+    await this.prisma.article.delete({ where: { id } });
     return { success: true };
-  }
-
-  // Métodos auxiliares para verificação de permissões
-  private async checkOrganizationPermission(organizationId: string, userId: string) {
-    const organization = await this.prisma.organization.findUnique({
-      where: { id: organizationId },
-      include: {
-        members: true,
-      },
-    });
-
-    if (!organization) {
-      throw new NotFoundException(`Organização com ID ${organizationId} não encontrada`);
-    }
-
-    const isOrganizationMember = organization.members.some((member) => member.userId === userId);
-
-    if (!isOrganizationMember) {
-      throw new ForbiddenException(
-        'Você não tem permissão para criar artigos para esta organização',
-      );
-    }
-  }
-
-  private async checkCampaignPermission(campaignId: string, userId: string) {
-    const campaign = await this.prisma.campaign.findUnique({
-      where: { id: campaignId },
-      include: {
-        organization: {
-          include: {
-            members: true,
-          },
-        },
-      },
-    });
-
-    if (!campaign) {
-      throw new NotFoundException(`Campanha com ID ${campaignId} não encontrada`);
-    }
-
-    const isOrganizationMember = campaign.organization.members.some(
-      (member) => member.userId === userId,
-    );
-
-    if (!isOrganizationMember) {
-      throw new ForbiddenException('Você não tem permissão para criar artigos para esta campanha');
-    }
   }
 }

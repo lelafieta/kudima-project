@@ -7,14 +7,32 @@ import {
   Param,
   Delete,
   UseGuards,
-  Request,
+  Req,
   Query,
+  DefaultValuePipe,
+  ParseIntPipe,
+  ParseBoolPipe,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ArticlesService } from './articles.service';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    sub?: string; // ajuste para 'id' se o seu JWT usar id
+    id?: string;
+    [key: string]: any;
+  };
+}
 
 @ApiTags('articles')
 @Controller('articles')
@@ -28,30 +46,37 @@ export class ArticlesController {
   @ApiResponse({ status: 201, description: 'Artigo criado com sucesso' })
   @ApiResponse({ status: 400, description: 'Dados inválidos' })
   @ApiResponse({ status: 403, description: 'Sem permissão para criar artigo' })
-  create(@Body() createArticleDto: CreateArticleDto, @Request() req) {
-    return this.articlesService.create(createArticleDto, req.user.id);
+  create(@Body() createArticleDto: CreateArticleDto, @Req() req: AuthenticatedRequest) {
+    const userId = req.user?.sub ?? req.user?.id;
+    return this.articlesService.create(createArticleDto, userId!);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Listar todos os artigos' })
-  @ApiResponse({ status: 200, description: 'Lista de artigos retornada com sucesso' })
+  @ApiOperation({ summary: 'Listar artigos' })
+  @ApiResponse({ status: 200, description: 'Lista retornada com sucesso' })
   @ApiQuery({ name: 'skip', required: false, type: Number })
   @ApiQuery({ name: 'take', required: false, type: Number })
-  @ApiQuery({ name: 'organizationId', required: false, type: String })
-  @ApiQuery({ name: 'campaignId', required: false, type: String })
-  @ApiQuery({ name: 'tagId', required: false, type: String })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'categoryId', required: false, type: String })
+  @ApiQuery({
+    name: 'published',
+    required: false,
+    schema: { type: 'boolean' },
+    description: 'Filtrar por publicados (true/false)',
+  })
   findAll(
-    @Query('skip') skip?: number,
-    @Query('take') take?: number,
-    @Query('organizationId') organizationId?: string,
-    @Query('campaignId') campaignId?: string,
-    @Query('tagId') tagId?: string,
+    @Query('skip', new DefaultValuePipe(0), ParseIntPipe) skip: number,
+    @Query('take', new DefaultValuePipe(20), ParseIntPipe) take: number,
+    @Query('search') search?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('published', new ParseBoolPipe({ optional: true })) published?: boolean,
   ) {
-    return this.articlesService.findAll(skip, take, organizationId, campaignId, tagId);
+    // ArticlesService.findAll(skip, take, search?, categoryId?, published?)
+    return this.articlesService.findAll(skip, take, search, categoryId, published);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Obter detalhes de um artigo específico' })
+  @ApiOperation({ summary: 'Obter detalhes de um artigo' })
   @ApiResponse({ status: 200, description: 'Artigo retornado com sucesso' })
   @ApiResponse({ status: 404, description: 'Artigo não encontrado' })
   findOne(@Param('id') id: string) {
@@ -63,10 +88,15 @@ export class ArticlesController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualizar um artigo' })
   @ApiResponse({ status: 200, description: 'Artigo atualizado com sucesso' })
-  @ApiResponse({ status: 403, description: 'Sem permissão para atualizar artigo' })
+  @ApiResponse({ status: 403, description: 'Sem permissão para atualizar' })
   @ApiResponse({ status: 404, description: 'Artigo não encontrado' })
-  update(@Param('id') id: string, @Body() updateArticleDto: UpdateArticleDto, @Request() req) {
-    return this.articlesService.update(id, updateArticleDto, req.user.id);
+  update(
+    @Param('id') id: string,
+    @Body() updateArticleDto: UpdateArticleDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const userId = req.user?.sub ?? req.user?.id;
+    return this.articlesService.update(id, updateArticleDto, userId!);
   }
 
   @Delete(':id')
@@ -74,9 +104,10 @@ export class ArticlesController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Remover um artigo' })
   @ApiResponse({ status: 200, description: 'Artigo removido com sucesso' })
-  @ApiResponse({ status: 403, description: 'Sem permissão para remover artigo' })
+  @ApiResponse({ status: 403, description: 'Sem permissão para remover' })
   @ApiResponse({ status: 404, description: 'Artigo não encontrado' })
-  remove(@Param('id') id: string, @Request() req) {
-    return this.articlesService.remove(id, req.user.id);
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const userId = req.user?.sub ?? req.user?.id;
+    return this.articlesService.remove(id, userId!);
   }
 }

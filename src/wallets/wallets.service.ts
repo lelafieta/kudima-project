@@ -255,7 +255,7 @@ export class WalletsService {
           walletId: fromWalletId,
           amount: -amount, // Valor negativo para saída
           type: 'TRANSFER_OUT',
-          description: `${description} (Para: ${toWallet.user.displayName})`,
+          description: `${description} (Para: ${toWallet.user?.displayName})`,
           balanceBefore: fromWallet.balance,
           balanceAfter: fromWallet.balance - amount,
           relatedWalletId: toWalletId,
@@ -268,7 +268,7 @@ export class WalletsService {
           walletId: toWalletId,
           amount, // Valor positivo para entrada
           type: 'TRANSFER_IN',
-          description: `${description} (De: ${fromWallet.user.displayName})`,
+          description: `${description} (De: ${fromWallet.user?.displayName})`,
           balanceBefore: toWallet.balance,
           balanceAfter: toWallet.balance + amount,
           relatedWalletId: fromWalletId,
